@@ -1,0 +1,49 @@
+OTYP-29: Ana Ekran Özet Paneli (Üye, Etkinlik ve Bütçe)
+
+Kullanıcı Hikayesi
+
+Bir topluluk yöneticisi olarak, ana ekranda üye, etkinlik ve bütçe özetini görmek istiyorum, böylece topluluğun genel durumunu tek bakışta anlayabileyim.
+
+Kabul Kriterleri
+[ ] AC-01 (Üye Özeti): Ana ekranda toplam üye sayısı ve aktif üye sayısı gösterilir.
+[ ] AC-02 (Etkinlik Özeti): Ana ekranda yaklaşan etkinlik sayısı ve geçmiş etkinlik sayısı gösterilir.
+[ ] AC-03 (Bütçe Özeti): Ana ekranda toplam gelir, toplam gider ve kalan bütçe gösterilir.
+[ ] AC-04 (Yetkilendirme): Özet paneli yalnızca topluluk yöneticisi rolündeki kullanıcılara gösterilir.
+[ ] AC-05 (Güncel Veri): Özet değerleri sistemdeki güncel verilerle tutarlıdır ve son güncelleme zamanı ekranda gösterilir.
+[ ] AC-06 (Boş Durum): Veri yoksa ilgili kart 0 değeriyle gösterilir; ekran hata vermez.
+Test Senaryoları
+
+Senaryo 1: Özet Panelinin Görüntülenmesi
+
+Given: Topluluk yöneticisi giriş yapmıştır ve sistemde üye, etkinlik ve bütçe kayıtları vardır.
+When: Ana ekranı açar.
+Then: Üye, etkinlik ve bütçe özet kartları güncel değerlerle birlikte görüntülenir.
+
+Senaryo 2: Verilerin Güncellenmesi
+
+Given: Yönetici ana ekrandadır ve yeni bir üye kaydı veya gider girişi yapılmıştır.
+When: Ana ekranı yeniler veya yeniden açar.
+Then: İlgili kart değerleri yeni duruma göre güncellenir ve son güncelleme zamanı değişir.
+
+Senaryo 3: Veri Bulunmayan Topluluk (Boş Durum)
+
+Given: Yeni oluşturulmuş bir toplulukta henüz üye, etkinlik veya bütçe kaydı yoktur.
+When: Yönetici ana ekranı açar.
+Then: Kartlar 0 değerleriyle gösterilir ve ekranda hata oluşmaz.
+
+Senaryo 4: Yetkisiz Erişim (Hata Durumu)
+
+Given: Öğrenci üye giriş yapmıştır.
+When: Yönetici özet paneline erişmeye çalışır.
+Then: Özet paneli gösterilmez ve yönetici verilerine erişim engellenir.
+
+Veri Alanları
+Alan Adı	Veri Tipi	Zorunlu mu?	Açıklama
+total_members	Tam sayı	Evet	Toplam üye sayısı
+active_members	Tam sayı	Evet	Aktif üye sayısı
+upcoming_events_count	Tam sayı	Evet	Yaklaşan etkinlik sayısı
+past_events_count	Tam sayı	Evet	Geçmiş etkinlik sayısı
+total_income	Ondalık	Evet	Toplam gelir tutarı
+total_expense	Ondalık	Evet	Toplam gider tutarı
+remaining_budget	Ondalık	Evet	Kalan bütçe (gelir − gider)
+last_updated_at	Tarih-saat	Evet	Özet verilerinin son güncellenme zamanı
