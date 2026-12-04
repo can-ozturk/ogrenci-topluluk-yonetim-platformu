@@ -394,6 +394,10 @@
             if (eventCreatorEl && !eventCreatorEl.value.trim()) {
               eventCreatorEl.value = fullName;
             }
+            var announcementCreatorEl = byId("announcementCreatorName");
+            if (announcementCreatorEl && !announcementCreatorEl.value.trim()) {
+              announcementCreatorEl.value = fullName;
+            }
 
             notify("Yetkili ad soyad bilginiz başarıyla kaydedildi.", "success");
           })

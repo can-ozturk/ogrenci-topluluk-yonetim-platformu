@@ -124,6 +124,27 @@
       : "";
   }
 
+  function boolField(fields, key) {
+    return Boolean(fields && fields[key] && fields[key].booleanValue === true);
+  }
+
+  function getEventClosureState(eventObj) {
+    var todayIso = getTodayIsoDate();
+    var isClosed = Boolean(
+      eventObj && (eventObj.isClosed === true || eventObj.status === "closed")
+    );
+    var isExpired = Boolean(
+      eventObj && eventObj.eventDate && String(eventObj.eventDate) < todayIso
+    );
+    var isEnded = isClosed || isExpired;
+    return {
+      isClosed: isClosed,
+      isExpired: isExpired,
+      isEnded: isEnded,
+      badgeLabel: isClosed ? "Etkinlik Sona Erdi" : isExpired ? "Süresi Doldu" : ""
+    };
+  }
+
   function saveEventEverywhere(cfg, Auth, session, eventObj) {
     var idKey = encodeURIComponent(eventObj.id);
 
@@ -153,7 +174,9 @@
         eventDate: { stringValue: eventObj.eventDate },
         photoUrl: { stringValue: eventObj.photoUrl || "" },
         createdByUid: { stringValue: eventObj.createdByUid || "" },
-        createdAt: { timestampValue: eventObj.createdAt }
+        createdAt: { timestampValue: eventObj.createdAt },
+        isClosed: { booleanValue: Boolean(eventObj.isClosed) },
+        status: { stringValue: eventObj.status || "active" }
       }
     };
 
@@ -216,6 +239,11 @@
             (f.createdAt && (f.createdAt.timestampValue || f.createdAt.stringValue)) ||
             doc.createTime ||
             "",
+          isClosed: boolField(f, "isClosed") || strField(f, "status") === "closed",
+          status:
+            strField(f, "status") || (boolField(f, "isClosed") ? "closed" : "active"),
+          closedAt:
+            (f.closedAt && (f.closedAt.timestampValue || f.closedAt.stringValue)) || "",
           responses: {}
         };
       }
@@ -227,6 +255,12 @@
           var item = rtdbData[key];
           if (!item || typeof item !== "object") continue;
           var prev = byIdMap[key] || {};
+          var itemClosed =
+            typeof item.isClosed === "boolean"
+              ? item.isClosed || item.status === "closed"
+              : item.status
+              ? item.status === "closed"
+              : prev.isClosed === true || prev.status === "closed";
           byIdMap[key] = {
             id: key,
             title: item.title || prev.title || "",
@@ -236,6 +270,9 @@
             photoUrl: item.photoUrl || prev.photoUrl || "",
             createdByUid: item.createdByUid || prev.createdByUid || "",
             createdAt: item.createdAt || prev.createdAt || "",
+            isClosed: itemClosed,
+            status: itemClosed ? "closed" : item.status || prev.status || "active",
+            closedAt: item.closedAt || prev.closedAt || "",
             responses:
               item.responses && typeof item.responses === "object"
                 ? item.responses
@@ -346,11 +383,15 @@
       else if (entry.status === "declined") declined.push(entry);
     }
 
-    var byNewest = function (a, b) {
-      return (Date.parse(b.updatedAt) || 0) - (Date.parse(a.updatedAt) || 0);
+    var byOldest = function (a, b) {
+      var ta = Date.parse(a.updatedAt);
+      var tb = Date.parse(b.updatedAt);
+      if (isNaN(ta)) ta = Number.MAX_SAFE_INTEGER;
+      if (isNaN(tb)) tb = Number.MAX_SAFE_INTEGER;
+      return ta - tb;
     };
-    attending.sort(byNewest);
-    declined.sort(byNewest);
+    attending.sort(byOldest);
+    declined.sort(byOldest);
 
     return { attending: attending, declined: declined };
   }
@@ -399,6 +440,114 @@
     return Promise.all([rtdbOp, fsOp]);
   }
 
+  function closeEventEverywhere(cfg, Auth, session, eventId) {
+    var idKey = encodeURIComponent(eventId);
+    var closedAt = new Date().toISOString();
+    var patchObj = {
+      isClosed: true,
+      status: "closed",
+      closedAt: closedAt,
+      closedByUid: session.uid || ""
+    };
+
+    var rtdbOp = Auth.rtdbRequest(
+      cfg,
+      "PATCH",
+      "events/" + idKey,
+      session.idToken,
+      patchObj
+    );
+
+    var root = Auth.firestoreRoot(cfg);
+    var fsUrl =
+      "https://firestore.googleapis.com/v1/" +
+      root +
+      "/events/" +
+      idKey +
+      "?updateMask.fieldPaths=isClosed&updateMask.fieldPaths=status&updateMask.fieldPaths=closedAt&updateMask.fieldPaths=closedByUid&key=" +
+      encodeURIComponent(cfg.apiKey);
+
+    var fsBody = {
+      fields: {
+        isClosed: { booleanValue: true },
+        status: { stringValue: "closed" },
+        closedAt: { timestampValue: closedAt },
+        closedByUid: { stringValue: session.uid || "" }
+      }
+    };
+
+    var fsOp = window
+      .fetch(fsUrl, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer " + session.idToken
+        },
+        body: JSON.stringify(fsBody)
+      })
+      .catch(function () {});
+
+    return Promise.all([rtdbOp, fsOp]).then(function () {
+      return patchObj;
+    });
+  }
+
+  function reopenEventEverywhere(cfg, Auth, session, eventId) {
+    var idKey = encodeURIComponent(eventId);
+    var reopenedAt = new Date().toISOString();
+    var patchObj = {
+      isClosed: false,
+      status: "active",
+      closedAt: null,
+      closedByUid: null,
+      reopenedAt: reopenedAt,
+      reopenedByUid: session.uid || ""
+    };
+
+    var rtdbOp = Auth.rtdbRequest(
+      cfg,
+      "PATCH",
+      "events/" + idKey,
+      session.idToken,
+      patchObj
+    );
+
+    var root = Auth.firestoreRoot(cfg);
+    var fsUrl =
+      "https://firestore.googleapis.com/v1/" +
+      root +
+      "/events/" +
+      idKey +
+      "?updateMask.fieldPaths=isClosed&updateMask.fieldPaths=status&updateMask.fieldPaths=closedAt&updateMask.fieldPaths=closedByUid&updateMask.fieldPaths=reopenedAt&updateMask.fieldPaths=reopenedByUid&key=" +
+      encodeURIComponent(cfg.apiKey);
+
+    var fsBody = {
+      fields: {
+        isClosed: { booleanValue: false },
+        status: { stringValue: "active" },
+        closedAt: { nullValue: null },
+        closedByUid: { nullValue: null },
+        reopenedAt: { timestampValue: reopenedAt },
+        reopenedByUid: { stringValue: session.uid || "" }
+      }
+    };
+
+    var fsOp = window
+      .fetch(fsUrl, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer " + session.idToken
+        },
+        body: JSON.stringify(fsBody)
+      })
+      .catch(function () {});
+
+    return Promise.all([rtdbOp, fsOp]).then(function () {
+      return patchObj;
+    });
+  }
+
   function deleteEventEverywhere(cfg, Auth, session, eventId) {
     var idKey = encodeURIComponent(eventId);
     var rtdbOp = Auth.rtdbRequest(cfg, "DELETE", "events/" + idKey, session.idToken);
@@ -421,14 +570,62 @@
     return Promise.all([rtdbOp, fsOp]);
   }
 
+  var SVG_NS = "http://www.w3.org/2000/svg";
+
+  function createActionIconSvg(kind) {
+    var svg = document.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("fill", "none");
+    svg.setAttribute("stroke", "currentColor");
+    svg.setAttribute("stroke-width", "2");
+    svg.setAttribute("stroke-linecap", "round");
+    svg.setAttribute("stroke-linejoin", "round");
+    svg.setAttribute("aria-hidden", "true");
+
+    function add(tag, attrs) {
+      var el = document.createElementNS(SVG_NS, tag);
+      var keys = Object.keys(attrs);
+      for (var i = 0; i < keys.length; i++) {
+        el.setAttribute(keys[i], attrs[keys[i]]);
+      }
+      svg.appendChild(el);
+    }
+
+    if (kind === "status") {
+      add("path", { d: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" });
+      add("circle", { cx: "9", cy: "7", r: "4" });
+      add("path", { d: "M22 21v-2a4 4 0 0 0-3-3.87" });
+      add("path", { d: "M16 3.13a4 4 0 0 1 0 7.75" });
+    } else if (kind === "close") {
+      add("rect", { x: "3", y: "11", width: "18", height: "11", rx: "2", ry: "2" });
+      add("path", { d: "M7 11V7a5 5 0 0 1 10 0v4" });
+    } else if (kind === "reopen") {
+      add("rect", { x: "3", y: "11", width: "18", height: "11", rx: "2", ry: "2" });
+      add("path", { d: "M7 11V7a5 5 0 0 1 9.9-1" });
+    } else if (kind === "edit") {
+      add("path", { d: "M12 20h9" });
+      add("path", { d: "M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" });
+    } else if (kind === "delete") {
+      add("polyline", { points: "3 6 5 6 21 6" });
+      add("path", { d: "M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" });
+      add("path", { d: "M10 11v6" });
+      add("path", { d: "M14 11v6" });
+      add("path", { d: "M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" });
+    }
+
+    return svg;
+  }
+
   function buildEventCard(eventObj, opts) {
     var options = opts || {};
     var currentUid = options.currentUid || "";
     var showStatusButton = Boolean(options.showStatusButton);
+    var showCloseButton = Boolean(options.showCloseButton);
     var showEditButton = Boolean(options.showEditButton);
     var showDeleteButton = Boolean(options.showDeleteButton);
     var showRsvpButtons = options.showRsvpButtons !== false;
 
+    var closure = getEventClosureState(eventObj);
     var parts = partitionResponses(eventObj.responses);
     var myResp =
       currentUid && eventObj.responses && eventObj.responses[currentUid]
@@ -436,7 +633,7 @@
         : "";
 
     var article = document.createElement("article");
-    article.className = "event-card";
+    article.className = "event-card" + (closure.isEnded ? " is-expired" : "");
     article.setAttribute("data-event-id", eventObj.id);
 
     var media = document.createElement("div");
@@ -461,51 +658,103 @@
     dateBadge.textContent = formatTurkishEventDate(eventObj.eventDate);
     media.appendChild(dateBadge);
 
-    if (showStatusButton || showEditButton || showDeleteButton) {
+    if (closure.isEnded) {
+      var endedBadge = document.createElement("span");
+      endedBadge.className =
+        "event-expired-badge" + (closure.isClosed ? " event-expired-badge--closed" : "");
+      endedBadge.textContent = closure.badgeLabel;
+      media.appendChild(endedBadge);
+    }
+
+    var canShowCloseBtn = showCloseButton && !closure.isEnded;
+    var canShowReopenBtn = showCloseButton && closure.isClosed;
+    if (
+      showStatusButton ||
+      canShowCloseBtn ||
+      canShowReopenBtn ||
+      showEditButton ||
+      showDeleteButton
+    ) {
       var overlayActions = document.createElement("div");
       overlayActions.className = "event-card-overlay-actions";
 
       if (showStatusButton) {
         var statusBtn = document.createElement("button");
         statusBtn.type = "button";
-        statusBtn.className = "event-status-trigger";
+        statusBtn.className = "event-action-icon event-status-trigger";
         statusBtn.setAttribute("data-event-action", "view-status");
         statusBtn.setAttribute("data-event-id", eventObj.id);
+        statusBtn.setAttribute("data-tooltip", "Katılım Durumu");
+        statusBtn.title = "Katılım Durumunu Görüntüle";
         statusBtn.setAttribute(
           "aria-label",
           (eventObj.title || "Etkinlik") + " katılım durumunu görüntüle"
         );
-        statusBtn.textContent = "Durumu Görüntüle";
+        statusBtn.appendChild(createActionIconSvg("status"));
         overlayActions.appendChild(statusBtn);
+      }
+
+      if (canShowCloseBtn) {
+        var closeBtn = document.createElement("button");
+        closeBtn.type = "button";
+        closeBtn.className = "event-action-icon event-close-trigger";
+        closeBtn.setAttribute("data-event-action", "close-event");
+        closeBtn.setAttribute("data-event-id", eventObj.id);
+        closeBtn.setAttribute("data-tooltip", "Etkinliği Kapat");
+        closeBtn.title = "Etkinliği Kapat (Oylamayı Sonlandır)";
+        closeBtn.setAttribute(
+          "aria-label",
+          (eventObj.title || "Etkinlik") + " etkinliğini kapat"
+        );
+        closeBtn.appendChild(createActionIconSvg("close"));
+        overlayActions.appendChild(closeBtn);
+      }
+
+      if (canShowReopenBtn) {
+        var reopenBtn = document.createElement("button");
+        reopenBtn.type = "button";
+        reopenBtn.className = "event-action-icon event-reopen-trigger";
+        reopenBtn.setAttribute("data-event-action", "reopen-event");
+        reopenBtn.setAttribute("data-event-id", eventObj.id);
+        reopenBtn.setAttribute("data-tooltip", "Etkinliği Yeniden Aç");
+        reopenBtn.title = "Etkinliği Yeniden Aç";
+        reopenBtn.setAttribute(
+          "aria-label",
+          (eventObj.title || "Etkinlik") + " etkinliğini yeniden aç"
+        );
+        reopenBtn.appendChild(createActionIconSvg("reopen"));
+        overlayActions.appendChild(reopenBtn);
       }
 
       if (showEditButton) {
         var editBtn = document.createElement("button");
         editBtn.type = "button";
-        editBtn.className = "event-edit-trigger";
+        editBtn.className = "event-action-icon event-edit-trigger";
         editBtn.setAttribute("data-event-action", "edit-event");
         editBtn.setAttribute("data-event-id", eventObj.id);
+        editBtn.setAttribute("data-tooltip", "Düzenle");
         editBtn.title = "Etkinliği Düzenle";
         editBtn.setAttribute(
           "aria-label",
           (eventObj.title || "Etkinlik") + " etkinliğini düzenle"
         );
-        editBtn.textContent = "Düzenle";
+        editBtn.appendChild(createActionIconSvg("edit"));
         overlayActions.appendChild(editBtn);
       }
 
       if (showDeleteButton) {
         var delBtn = document.createElement("button");
         delBtn.type = "button";
-        delBtn.className = "event-delete-trigger";
+        delBtn.className = "event-action-icon event-delete-trigger";
         delBtn.setAttribute("data-event-action", "delete-event");
         delBtn.setAttribute("data-event-id", eventObj.id);
+        delBtn.setAttribute("data-tooltip", "Sil");
         delBtn.title = "Etkinliği Sil";
         delBtn.setAttribute(
           "aria-label",
           (eventObj.title || "Etkinlik") + " etkinliğini sil"
         );
-        delBtn.textContent = "Sil";
+        delBtn.appendChild(createActionIconSvg("delete"));
         overlayActions.appendChild(delBtn);
       }
 
@@ -833,6 +1082,7 @@
           buildEventCard(state.events[i], {
             currentUid: currentUid,
             showStatusButton: true,
+            showCloseButton: true,
             showEditButton: true,
             showDeleteButton: true,
             showRsvpButtons: false
@@ -866,12 +1116,14 @@
       if (!ev || !statusDialog) return;
 
       var parts = partitionResponses(ev.responses);
+      var closure = getEventClosureState(ev);
       if (statusTitleEl) statusTitleEl.textContent = ev.title || "Etkinlik";
       if (statusSubEl) {
         statusSubEl.textContent =
           formatTurkishEventDate(ev.eventDate) +
           " · Etkinliği Oluşturan: " +
-          (ev.creatorName || "Yetkili");
+          (ev.creatorName || "Yetkili") +
+          (closure.isEnded ? " · " + closure.badgeLabel : "");
       }
       if (countAttendingEl) countAttendingEl.textContent = String(parts.attending.length);
       if (countDeclinedEl) countDeclinedEl.textContent = String(parts.declined.length);
@@ -1048,6 +1300,122 @@
       cancelEditBtn.addEventListener("click", resetFormToCreateMode);
     }
 
+    function handleCloseEvent(eventId) {
+      var ev = state.byId[eventId];
+      if (!ev || state.busyEventIds[eventId] || !state.adminCtx || !state.adminCtx.session) {
+        return;
+      }
+
+      if (getEventClosureState(ev).isEnded) {
+        notify("Bu etkinlik zaten sona ermiş durumda.", "info");
+        return;
+      }
+
+      var confirmFn =
+        typeof state.adminCtx.confirmAction === "function"
+          ? state.adminCtx.confirmAction
+          : function (opts) {
+              return Promise.resolve(window.confirm(opts.title + "\n\n" + opts.message));
+            };
+
+      confirmFn({
+        title: "Etkinliği Kapat",
+        message:
+          "“" +
+          (ev.title || "Etkinlik") +
+          "” etkinliğini kapatmak istediğinize emin misiniz?",
+        note:
+          "Etkinlik veritabanından silinmez ve akışta görünmeye devam eder; ancak “Etkinlik Sona Erdi” olarak işaretlenir ve üyelerin Katılıyorum / Katılmıyorum butonları kilitlenir.",
+        confirmLabel: "Etkinliği Kapat",
+        tone: "warn"
+      }).then(function (ok) {
+        if (!ok) return;
+        state.busyEventIds[eventId] = true;
+
+        closeEventEverywhere(cfg, Auth, state.adminCtx.session, eventId)
+          .then(function (patchObj) {
+            delete state.busyEventIds[eventId];
+            ev.isClosed = true;
+            ev.status = "closed";
+            ev.closedAt = patchObj.closedAt;
+            renderEventFeed();
+            if (statusDialog && statusDialog.open && state.activeDialogEventId === eventId) {
+              renderStatusDialog();
+            }
+            notify(
+              "“" + (ev.title || "Etkinlik") + "” etkinliği kapatıldı ve oylamaya kilitlendi.",
+              "success"
+            );
+          })
+          .catch(function (err) {
+            delete state.busyEventIds[eventId];
+            Auth.logTechnicalError("Etkinlik Kapatma", err);
+            notify("Etkinlik kapatılamadı. Lütfen tekrar deneyin.", "error");
+          });
+      });
+    }
+
+    function handleReopenEvent(eventId) {
+      var ev = state.byId[eventId];
+      if (!ev || state.busyEventIds[eventId] || !state.adminCtx || !state.adminCtx.session) {
+        return;
+      }
+
+      var closureBefore = getEventClosureState(ev);
+      if (!closureBefore.isClosed) {
+        notify("Bu etkinlik zaten açık durumda.", "info");
+        return;
+      }
+
+      var confirmFn =
+        typeof state.adminCtx.confirmAction === "function"
+          ? state.adminCtx.confirmAction
+          : function (opts) {
+              return Promise.resolve(window.confirm(opts.title + "\n\n" + opts.message));
+            };
+
+      var noteText = closureBefore.isExpired
+        ? "Manuel kapatma kilidi kaldırılacaktır; ancak etkinliğin planlanan tarihi geçtiği için üyelerin katılım butonları tarih süresi nedeniyle kilitli kalmaya devam eder."
+        : "Manuel kapatma rozeti kaldırılacak ve üyeler etkinlik kartı ile detay penceresinden yeniden Katılıyorum / Katılmıyorum yanıtı verebilecektir.";
+
+      confirmFn({
+        title: "Etkinliği Yeniden Aç",
+        message:
+          "“" +
+          (ev.title || "Etkinlik") +
+          "” etkinliğini yeniden aktif hale getirmek istediğinize emin misiniz?",
+        note: noteText,
+        confirmLabel: "Etkinliği Yeniden Aç",
+        tone: "warn"
+      }).then(function (ok) {
+        if (!ok) return;
+        state.busyEventIds[eventId] = true;
+
+        reopenEventEverywhere(cfg, Auth, state.adminCtx.session, eventId)
+          .then(function () {
+            delete state.busyEventIds[eventId];
+            ev.isClosed = false;
+            ev.status = "active";
+            ev.closedAt = "";
+            renderEventFeed();
+            if (statusDialog && statusDialog.open && state.activeDialogEventId === eventId) {
+              renderStatusDialog();
+            }
+            notify(
+              closureBefore.isExpired
+                ? "Etkinliğin manuel kapanma durumu kaldırıldı (tarihi geçtiği için oylama kapalı kalır)."
+                : "Etkinlik yeniden aktif hale getirildi.",
+              "success"
+            );
+          })
+          .catch(function (err) {
+            delete state.busyEventIds[eventId];
+            Auth.logTechnicalError("Etkinlik Yeniden Açma", err);
+            notify("Etkinlik yeniden açılamadı. Lütfen tekrar deneyin.", "error");
+          });
+      });
+    }
+
     function handleDeleteEvent(eventId) {
       var ev = state.byId[eventId];
       if (!ev || state.busyEventIds[eventId] || !state.adminCtx || !state.adminCtx.session) {
@@ -1104,6 +1472,18 @@
       var statusTrigger = target.closest('[data-event-action="view-status"]');
       if (statusTrigger) {
         openStatusDialog(statusTrigger.getAttribute("data-event-id"));
+        return;
+      }
+
+      var closeTrigger = target.closest('[data-event-action="close-event"]');
+      if (closeTrigger) {
+        handleCloseEvent(closeTrigger.getAttribute("data-event-id"));
+        return;
+      }
+
+      var reopenTrigger = target.closest('[data-event-action="reopen-event"]');
+      if (reopenTrigger) {
+        handleReopenEvent(reopenTrigger.getAttribute("data-event-id"));
         return;
       }
 
@@ -1250,7 +1630,9 @@
         eventDate: dateVal,
         photoUrl: state.selectedPhotoDataUrl,
         createdByUid: state.adminCtx.adminUid,
-        createdAt: new Date().toISOString()
+        createdAt: new Date().toISOString(),
+        isClosed: false,
+        status: "active"
       };
 
       saveEventEverywhere(cfg, Auth, state.adminCtx.session, newEvent)
@@ -1318,6 +1700,9 @@
       fetchEvents: fetchEventsCombined,
       submitEventRsvp: submitEventRsvp,
       buildEventCard: buildEventCard,
+      getEventClosureState: getEventClosureState,
+      closeEvent: closeEventEverywhere,
+      reopenEvent: reopenEventEverywhere,
       formatTurkishEventDate: formatTurkishEventDate
     };
 

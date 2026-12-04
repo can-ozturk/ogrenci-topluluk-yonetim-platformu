@@ -18,14 +18,17 @@
   var VALID_AUTHORITIES = {
     "uyelik-yonetimi": {
       panel: "members",
+      panels: ["members"],
       label: "Üyelik Yönetimi"
     },
     "muhasebe": {
       panel: "budget",
+      panels: ["budget"],
       label: "Bütçe Yönetimi (Muhasebe)"
     },
     "etkinlik-yonetimi": {
       panel: "events",
+      panels: ["events", "announcements"],
       label: "Etkinlik Yönetimi"
     }
   };
@@ -45,6 +48,10 @@
   }
 
   function canAccessEventsModule(authorityVal) {
+    return String(authorityVal || "").trim() === "etkinlik-yonetimi";
+  }
+
+  function canAccessAnnouncementsModule(authorityVal) {
     return String(authorityVal || "").trim() === "etkinlik-yonetimi";
   }
 
@@ -1238,18 +1245,22 @@
     var panelOverviewEl = byId("panelOverview");
     var panelBudgetEl = byId("panelBudget");
     var panelEventsEl = byId("panelEvents");
+    var panelAnnouncementsEl = byId("panelAnnouncements");
     var PANEL_TITLES = {
       overview: "Genel Bakış",
       members: "Üyelik Yönetimi",
       budget: "Bütçe Yönetimi",
-      events: "Etkinlik Yönetimi"
+      events: "Etkinlik Yönetimi",
+      announcements: "Duyurular"
     };
     var allowedPanel = "";
+    var allowedPanels = [];
     var activePanel = "";
 
     function enforceStrictModuleIsolation(authority) {
       var authCfg = getAuthorityConfig(authority);
       allowedPanel = authCfg ? authCfg.panel : "";
+      allowedPanels = authCfg && authCfg.panels ? authCfg.panels : [];
 
       var authItems = shell.querySelectorAll(".sidebar-nav li[data-authority]");
       for (var ai = 0; ai < authItems.length; ai++) {
@@ -1264,21 +1275,26 @@
       var panelMap = {
         members: panelMembersEl,
         budget: panelBudgetEl,
-        events: panelEventsEl
+        events: panelEventsEl,
+        announcements: panelAnnouncementsEl
       };
       var keys = Object.keys(panelMap);
       for (var pi = 0; pi < keys.length; pi++) {
         var pKey = keys[pi];
         var pEl = panelMap[pKey];
-        if (pKey !== allowedPanel && pEl && pEl.parentNode) {
+        if (allowedPanels.indexOf(pKey) === -1 && pEl && pEl.parentNode) {
           pEl.parentNode.removeChild(pEl);
         }
       }
     }
 
     function switchAdminPanel(panelKey) {
-
-      var target = panelKey === "overview" ? "overview" : allowedPanel;
+      var target =
+        panelKey === "overview"
+          ? "overview"
+          : allowedPanels.indexOf(panelKey) !== -1
+          ? panelKey
+          : allowedPanel;
       if (!target) return;
       activePanel = target;
 
@@ -1302,6 +1318,9 @@
       if (panelMembersEl && panelMembersEl.parentNode) panelMembersEl.setAttribute("hidden", "hidden");
       if (panelBudgetEl && panelBudgetEl.parentNode) panelBudgetEl.setAttribute("hidden", "hidden");
       if (panelEventsEl && panelEventsEl.parentNode) panelEventsEl.setAttribute("hidden", "hidden");
+      if (panelAnnouncementsEl && panelAnnouncementsEl.parentNode) {
+        panelAnnouncementsEl.setAttribute("hidden", "hidden");
+      }
 
       if (target === "overview") {
         if (panelOverviewEl) panelOverviewEl.removeAttribute("hidden");
@@ -1326,6 +1345,17 @@
         if (panelEventsEl) panelEventsEl.removeAttribute("hidden");
         if (window.AtaturkEvents && typeof window.AtaturkEvents.refresh === "function") {
           window.AtaturkEvents.refresh();
+        }
+        return;
+      }
+
+      if (target === "announcements" && canAccessAnnouncementsModule(state.adminRole)) {
+        if (panelAnnouncementsEl) panelAnnouncementsEl.removeAttribute("hidden");
+        if (
+          window.AtaturkAnnouncements &&
+          typeof window.AtaturkAnnouncements.refresh === "function"
+        ) {
+          window.AtaturkAnnouncements.refresh();
         }
       }
     }
@@ -1406,7 +1436,8 @@
             showToast: showToast,
             confirmAction: confirmAction,
             updateAdminHeader: updateAdminHeader,
-            canAccessEventsModule: canAccessEventsModule
+            canAccessEventsModule: canAccessEventsModule,
+            canAccessAnnouncementsModule: canAccessAnnouncementsModule
           };
 
           if (window.AtaturkOverview && typeof window.AtaturkOverview.onAdminReady === "function") {
@@ -1418,6 +1449,13 @@
             typeof window.AtaturkEvents.onAdminReady === "function"
           ) {
             window.AtaturkEvents.onAdminReady(window.AtaturkAdmin);
+          }
+          if (
+            canAccessAnnouncementsModule(state.adminRole) &&
+            window.AtaturkAnnouncements &&
+            typeof window.AtaturkAnnouncements.onAdminReady === "function"
+          ) {
+            window.AtaturkAnnouncements.onAdminReady(window.AtaturkAdmin);
           }
           if (
             state.adminRole === "muhasebe" &&
