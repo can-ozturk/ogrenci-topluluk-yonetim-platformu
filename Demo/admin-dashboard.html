@@ -618,6 +618,125 @@
         </article>
       </section>
 
+      <section class="admin-view" id="panelAnnouncements" aria-labelledby="announcementsCreateHeading" hidden>
+
+        <article class="bento-card event-create-card announcement-create-card">
+          <header class="members-head">
+            <div>
+              <h2 class="members-title" id="announcementsCreateHeading">Yeni Duyuru Oluştur</h2>
+              <p class="members-meta">Başlık, tarih ve açıklamayı doldurarak topluluk duyurusunu yayınlayın.</p>
+            </div>
+          </header>
+
+          <form id="announcementCreateForm" class="event-form announcement-form" novalidate>
+            <div class="event-fields-col">
+              <div class="event-field">
+                <label for="announcementTitle" class="event-label">Duyuru Başlığı</label>
+                <input
+                  type="text"
+                  id="announcementTitle"
+                  name="announcementTitle"
+                  class="event-input"
+                  placeholder="Örn. Haftalık Topluluk Toplantısı Hakkında"
+                  maxlength="120"
+                  required
+                  aria-invalid="false"
+                  aria-describedby="announcementTitleError"
+                />
+                <p id="announcementTitleError" class="field-error" role="alert" aria-live="polite" hidden></p>
+              </div>
+
+              <div class="event-fields-row">
+                <div class="event-field">
+                  <label for="announcementCreatorName" class="event-label">Duyuruyu Oluşturan (Ad Soyad)</label>
+                  <input
+                    type="text"
+                    id="announcementCreatorName"
+                    name="announcementCreatorName"
+                    class="event-input"
+                    placeholder="Adınız Soyadınız"
+                    maxlength="80"
+                    required
+                    aria-invalid="false"
+                    aria-describedby="announcementCreatorNameError"
+                  />
+                  <p id="announcementCreatorNameError" class="field-error" role="alert" aria-live="polite" hidden></p>
+                </div>
+
+                <div class="event-field">
+                  <label for="announcementDate" class="event-label">Duyuru Tarihi</label>
+                  <input
+                    type="date"
+                    id="announcementDate"
+                    name="announcementDate"
+                    class="event-input event-date-input"
+                    required
+                    aria-invalid="false"
+                    aria-describedby="announcementDateHint announcementDateError"
+                  />
+                  <p id="announcementDateHint" class="field-hint">Takvimden bugünü veya ileri bir tarihi seçin.</p>
+                  <p id="announcementDateError" class="field-error" role="alert" aria-live="polite" hidden></p>
+                </div>
+              </div>
+
+              <div class="event-field">
+                <label for="announcementDescription" class="event-label">Duyuru Açıklaması</label>
+                <textarea
+                  id="announcementDescription"
+                  name="announcementDescription"
+                  class="event-textarea"
+                  rows="4"
+                  maxlength="2000"
+                  placeholder="Üyelere iletilecek duyuru detaylarını yazın..."
+                  required
+                  aria-invalid="false"
+                  aria-describedby="announcementDescriptionError"
+                ></textarea>
+                <p id="announcementDescriptionError" class="field-error" role="alert" aria-live="polite" hidden></p>
+              </div>
+
+              <div class="event-form-actions">
+                <button type="button" id="announcementCancelEditBtn" class="admin-btn admin-btn--ghost event-cancel-btn" hidden>
+                  Vazgeç
+                </button>
+                <button type="submit" id="announcementSubmitBtn" class="admin-btn admin-btn--primary event-submit-btn">
+                  <svg class="btn-spinner" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true" hidden>
+                    <path d="M12 2a10 10 0 0 1 10 10" />
+                  </svg>
+                  <span class="btn-label">Duyuru Oluştur</span>
+                </button>
+              </div>
+            </div>
+          </form>
+        </article>
+
+        <article class="bento-card event-feed-card" aria-labelledby="announcementsFeedHeading">
+          <header class="members-head">
+            <div>
+              <h2 class="members-title" id="announcementsFeedHeading">Yayınlanan Duyurular</h2>
+              <p class="members-meta" id="announcementsAdminMeta">Yayınlanan duyuruları kart üzerindeki yuvarlak butonlarla düzenleyebilir veya silebilirsiniz.</p>
+            </div>
+          </header>
+
+          <div class="member-loading" id="announcementLoading" role="status">
+            <svg class="btn-spinner" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+              <path d="M12 2a10 10 0 0 1 10 10" />
+            </svg>
+            <span>Duyurular yükleniyor...</span>
+          </div>
+
+          <div class="announcement-admin-grid" id="announcementFeedList" aria-label="Yayınlanan duyurular"></div>
+
+          <div class="member-empty" id="announcementEmpty" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m3 11 18-5v12L3 14v-3z" />
+              <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6" />
+            </svg>
+            <p id="announcementEmptyText">Henüz yayınlanmış bir duyuru bulunmuyor.</p>
+          </div>
+        </article>
+      </section>
+
       <section class="admin-view" id="panelBudget" aria-labelledby="budgetHeading" hidden>
 
         <article class="bento-card budget-hero-card">
@@ -750,6 +869,16 @@
               </svg>
               <span class="nav-label">Etkinlik Yönetimi</span>
               <span class="nav-count" id="navEventsCount" title="Toplam etkinlik" hidden>0</span>
+            </button>
+          </li>
+          <li data-authority="etkinlik-yonetimi" hidden>
+            <button type="button" class="nav-item" data-panel="announcements">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m3 11 18-5v12L3 14v-3z" />
+                <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6" />
+              </svg>
+              <span class="nav-label">Duyurular</span>
+              <span class="nav-count" id="navAnnouncementsCount" title="Toplam duyuru" hidden>0</span>
             </button>
           </li>
         </ul>
@@ -960,6 +1089,7 @@
   <script defer src="./js/auth.js"></script>
   <script defer src="./js/admin.js"></script>
   <script defer src="./js/admin-events.js"></script>
+  <script defer src="./js/admin-announcements.js"></script>
   <script defer src="./js/admin-overview.js"></script>
   <script defer src="./js/admin-budget.js"></script>
 </body>

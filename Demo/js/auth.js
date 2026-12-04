@@ -1,7 +1,7 @@
 (function (window, document) {
   "use strict";
 
-  var USERNAME_REGEX = /^[a-z0-9_.]{3,20}$/;
+  var USERNAME_REGEX = /^[a-z0-9_]{3,20}$/;
   var EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
   var LETTERS = "A-Za-zÇĞİÖŞÜçğıöşüÂÊÎÔÛâêîôû";
   var NAME_REGEX = new RegExp("^[" + LETTERS + "]+(?:[ '’-][" + LETTERS + "]+)*$");
@@ -26,6 +26,10 @@
   var SESSION_STORAGE_KEY = "ataturk_toplulugu_active_session_v1";
   var WINDOW_NAME_PREFIX = "__ATATURK_SESSION__:";
 
+  function isFileOrigin() {
+    return window.location && window.location.protocol === "file:";
+  }
+
   function saveAuthSession(session) {
     if (!session || !session.uid || !session.idToken) return;
     var payload = JSON.stringify({
@@ -39,9 +43,11 @@
     try {
       window.sessionStorage.setItem(SESSION_STORAGE_KEY, payload);
     } catch (e) {}
-    try {
-      window.name = WINDOW_NAME_PREFIX + payload;
-    } catch (e) {}
+    if (isFileOrigin()) {
+      try {
+        window.name = WINDOW_NAME_PREFIX + payload;
+      } catch (e) {}
+    }
   }
 
   function loadAuthSession() {
@@ -49,7 +55,7 @@
     try {
       raw = window.sessionStorage.getItem(SESSION_STORAGE_KEY);
     } catch (e) {}
-    if (!raw) {
+    if (!raw && isFileOrigin()) {
       try {
         if (typeof window.name === "string" && window.name.indexOf(WINDOW_NAME_PREFIX) === 0) {
           raw = window.name.slice(WINDOW_NAME_PREFIX.length);
@@ -75,11 +81,13 @@
     try {
       window.sessionStorage.removeItem(SESSION_STORAGE_KEY);
     } catch (e) {}
-    try {
-      if (typeof window.name === "string" && window.name.indexOf(WINDOW_NAME_PREFIX) === 0) {
-        window.name = "";
-      }
-    } catch (e) {}
+    if (isFileOrigin()) {
+      try {
+        if (typeof window.name === "string" && window.name.indexOf(WINDOW_NAME_PREFIX) === 0) {
+          window.name = "";
+        }
+      } catch (e) {}
+    }
   }
 
   function mapRestErrorToAuthCode(msg) {
@@ -92,6 +100,10 @@
     if (m.indexOf("INVALID_PASSWORD") === 0) return "auth/wrong-password";
     if (m.indexOf("INVALID_LOGIN_CREDENTIALS") === 0) return "auth/invalid-credential";
     if (m.indexOf("USER_DISABLED") === 0) return "auth/user-disabled";
+    if (m.indexOf("CREDENTIAL_TOO_OLD_LOGIN_AGAIN") === 0) return "auth/requires-recent-login";
+    if (m.indexOf("TOKEN_EXPIRED") === 0) return "auth/requires-recent-login";
+    if (m.indexOf("INVALID_ID_TOKEN") === 0) return "auth/requires-recent-login";
+    if (m.indexOf("INVALID_NEW_EMAIL") === 0) return "auth/invalid-email";
     if (m.indexOf("TOO_MANY_ATTEMPTS_TRY_LATER") === 0) return "auth/too-many-requests";
     return "auth/unknown";
   }
@@ -619,7 +631,7 @@
       return "Kullanıcı adı 3 ile 20 karakter arasında olmalıdır.";
     }
     if (!USERNAME_REGEX.test(val)) {
-      return "Sadece küçük İngilizce harfler (a-z), rakam (0-9), nokta (.) ve alt çizgi (_) kullanabilirsiniz.";
+      return "Sadece küçük İngilizce harfler (a-z), rakam (0-9) ve alt çizgi (_) kullanabilirsiniz.";
     }
     return "";
   }

@@ -159,87 +159,197 @@
       });
   }
 
-  function persistBudgetBatch(cfg, Auth, session, newTransactions, updatedBalances) {
-    var nowIso = new Date().toISOString();
-    var rtdbPatch = {
-      summary: {
-        balances: updatedBalances,
-        updatedAt: nowIso,
-        updatedBy: session.uid
-      }
-    };
+  function fetchSummaryWithEtag(cfg, session) {
+    var base = String(cfg.databaseURL || "").replace(/\/+$/, "");
+    var url =
+      base +
+      "/budget/summary.json?auth=" +
+      encodeURIComponent(session.idToken || "");
 
-    var ops = [
-      Auth.rtdbRequest(cfg, "PUT", "budget/summary", session.idToken, rtdbPatch.summary)
-    ];
+    return window
+      .fetch(url, {
+        method: "GET",
+        headers: { "X-Firebase-ETag": "true" }
+      })
+      .then(function (res) {
+        if (!res.ok) {
+          var err = new Error("RTDB_HTTP_" + res.status);
+          err.code = "rtdb/http-" + res.status;
+          throw err;
+        }
+        var etag = res.headers.get("ETag") || "null_etag";
+        return res.json().then(function (data) {
+          return { etag: etag, summary: data || null };
+        });
+      });
+  }
+
+  function putSummaryIfMatch(cfg, session, etag, summaryObj) {
+    var base = String(cfg.databaseURL || "").replace(/\/+$/, "");
+    var url =
+      base +
+      "/budget/summary.json?auth=" +
+      encodeURIComponent(session.idToken || "");
+
+    return window
+      .fetch(url, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          "If-Match": etag
+        },
+        body: JSON.stringify(summaryObj)
+      })
+      .then(function (res) {
+        if (res.status === 412) {
+          var conflict = new Error("BUDGET_CONFLICT");
+          conflict.code = "budget/conflict";
+          throw conflict;
+        }
+        if (!res.ok) {
+          var err = new Error("RTDB_HTTP_" + res.status);
+          err.code = "rtdb/http-" + res.status;
+          throw err;
+        }
+        return summaryObj.balances;
+      });
+  }
+
+  function applyTransactionsToBalances(baseBalances, newTransactions) {
+    var next = {};
+    var baseKeys = Object.keys(baseBalances || {});
+    for (var b = 0; b < baseKeys.length; b++) {
+      next[baseKeys[b]] = roundMoney(baseBalances[baseKeys[b]]);
+    }
+    if (!next.hasOwnProperty("TL")) next.TL = 0;
 
     for (var i = 0; i < newTransactions.length; i++) {
       var tx = newTransactions[i];
-      ops.push(
-        Auth.rtdbRequest(
-          cfg,
-          "PUT",
-          "budget/transactions/" + encodeURIComponent(tx.id),
-          session.idToken,
-          tx
-        )
-      );
-    }
-
-    var root = Auth.firestoreRoot(cfg);
-    var fsBalanceFields = {};
-    var curKeys = Object.keys(updatedBalances);
-    for (var c = 0; c < curKeys.length; c++) {
-      fsBalanceFields[curKeys[c]] = { doubleValue: roundMoney(updatedBalances[curKeys[c]]) };
-    }
-
-    var fsWrites = [
-      {
-        update: {
-          name: root + "/budget/summary",
-          fields: {
-            balances: { mapValue: { fields: fsBalanceFields } },
-            updatedAt: { timestampValue: nowIso },
-            updatedBy: { stringValue: session.uid }
-          }
+      var cur = String(tx.currency || "TL").toUpperCase();
+      var current = next.hasOwnProperty(cur) ? roundMoney(next[cur]) : 0;
+      if (tx.type === "expense") {
+        if (tx.amount > current) {
+          var insuf = new Error("INSUFFICIENT_BALANCE");
+          insuf.code = "budget/insufficient-balance";
+          insuf.currency = cur;
+          insuf.available = current;
+          throw insuf;
         }
+        next[cur] = roundMoney(current - tx.amount);
+      } else {
+        next[cur] = roundMoney(current + tx.amount);
       }
-    ];
-
-    for (var k = 0; k < newTransactions.length; k++) {
-      var t = newTransactions[k];
-      fsWrites.push({
-        update: {
-          name: root + "/budget/summary/transactions/" + encodeURIComponent(t.id),
-          fields: {
-            id: { stringValue: t.id },
-            type: { stringValue: t.type },
-            amount: { doubleValue: t.amount },
-            currency: { stringValue: t.currency },
-            description: { stringValue: t.description },
-            recordedByUid: { stringValue: t.recordedByUid },
-            recordedByName: { stringValue: t.recordedByName },
-            recordedByEmail: { stringValue: t.recordedByEmail },
-            createdAt: { timestampValue: t.createdAt }
-          }
-        }
-      });
     }
+    return next;
+  }
 
-    ops.push(
-      window
-        .fetch("https://firestore.googleapis.com/v1/" + root + ":commit", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: "Bearer " + session.idToken
-          },
-          body: JSON.stringify({ writes: fsWrites })
-        })
-        .catch(function () {})
+  function commitSummaryAtomically(cfg, session, newTransactions, fallbackBalances, attempt) {
+    var tries = attempt || 0;
+    return fetchSummaryWithEtag(cfg, session)
+      .then(function (snap) {
+        var serverBalances =
+          snap.summary && snap.summary.balances && typeof snap.summary.balances === "object"
+            ? snap.summary.balances
+            : { TL: 0 };
+        var computedBalances = applyTransactionsToBalances(serverBalances, newTransactions);
+        var nowIso = new Date().toISOString();
+        return putSummaryIfMatch(cfg, session, snap.etag, {
+          balances: computedBalances,
+          updatedAt: nowIso,
+          updatedBy: session.uid
+        });
+      })
+      .catch(function (err) {
+        if (err && err.code === "budget/conflict" && tries < 2) {
+          return commitSummaryAtomically(
+            cfg,
+            session,
+            newTransactions,
+            fallbackBalances,
+            tries + 1
+          );
+        }
+        throw err;
+      });
+  }
+
+  function persistBudgetBatch(cfg, Auth, session, newTransactions, updatedBalances) {
+    return commitSummaryAtomically(cfg, session, newTransactions, updatedBalances, 0).then(
+      function (finalBalances) {
+        var nowIso = new Date().toISOString();
+        var ops = [];
+
+        for (var i = 0; i < newTransactions.length; i++) {
+          var tx = newTransactions[i];
+          ops.push(
+            Auth.rtdbRequest(
+              cfg,
+              "PUT",
+              "budget/transactions/" + encodeURIComponent(tx.id),
+              session.idToken,
+              tx
+            )
+          );
+        }
+
+        var root = Auth.firestoreRoot(cfg);
+        var fsBalanceFields = {};
+        var curKeys = Object.keys(finalBalances);
+        for (var c = 0; c < curKeys.length; c++) {
+          fsBalanceFields[curKeys[c]] = { doubleValue: roundMoney(finalBalances[curKeys[c]]) };
+        }
+
+        var fsWrites = [
+          {
+            update: {
+              name: root + "/budget/summary",
+              fields: {
+                balances: { mapValue: { fields: fsBalanceFields } },
+                updatedAt: { timestampValue: nowIso },
+                updatedBy: { stringValue: session.uid }
+              }
+            }
+          }
+        ];
+
+        for (var k = 0; k < newTransactions.length; k++) {
+          var t = newTransactions[k];
+          fsWrites.push({
+            update: {
+              name: root + "/budget/summary/transactions/" + encodeURIComponent(t.id),
+              fields: {
+                id: { stringValue: t.id },
+                type: { stringValue: t.type },
+                amount: { doubleValue: t.amount },
+                currency: { stringValue: t.currency },
+                description: { stringValue: t.description },
+                recordedByUid: { stringValue: t.recordedByUid },
+                recordedByName: { stringValue: t.recordedByName },
+                recordedByEmail: { stringValue: t.recordedByEmail },
+                createdAt: { timestampValue: t.createdAt }
+              }
+            }
+          });
+        }
+
+        ops.push(
+          window
+            .fetch("https://firestore.googleapis.com/v1/" + root + ":commit", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: "Bearer " + session.idToken
+              },
+              body: JSON.stringify({ writes: fsWrites })
+            })
+            .catch(function () {})
+        );
+
+        return Promise.all(ops).then(function () {
+          return finalBalances;
+        });
+      }
     );
-
-    return Promise.all(ops);
   }
 
   function initAdminBudgetModule() {
@@ -896,9 +1006,9 @@
         UI.setButtonLoading(incomeSubmitBtn, true, "Kaydediliyor...", "Onayla");
 
         persistBudgetBatch(cfg, Auth, state.adminCtx.session, newTxs, nextBalances)
-          .then(function () {
+          .then(function (finalBalances) {
             UI.setButtonLoading(incomeSubmitBtn, false, "Kaydediliyor...", "Onayla");
-            state.balances = nextBalances;
+            state.balances = finalBalances || nextBalances;
             state.totalsIncome = nextIncome;
             for (var n = newTxs.length - 1; n >= 0; n--) {
               state.transactions.unshift(newTxs[n]);
@@ -995,9 +1105,9 @@
         UI.setButtonLoading(expenseSubmitBtn, true, "Kaydediliyor...", "Onayla");
 
         persistBudgetBatch(cfg, Auth, state.adminCtx.session, newTxs, nextBalances)
-          .then(function () {
+          .then(function (finalBalances) {
             UI.setButtonLoading(expenseSubmitBtn, false, "Kaydediliyor...", "Onayla");
-            state.balances = nextBalances;
+            state.balances = finalBalances || nextBalances;
             state.totalsExpense = nextExpense;
             for (var n = newTxs.length - 1; n >= 0; n--) {
               state.transactions.unshift(newTxs[n]);
@@ -1013,6 +1123,18 @@
           })
           .catch(function (err) {
             UI.setButtonLoading(expenseSubmitBtn, false, "Kaydediliyor...", "Onayla");
+            if (err && err.code === "budget/insufficient-balance") {
+              showModalAlert(
+                expenseModalAlert,
+                "Yetersiz Bakiye (" +
+                  err.currency +
+                  "): Güncel kasa bakiyesi (" +
+                  formatMoney(err.available, err.currency) +
+                  ") bu çıkış için yeterli değil. Bakiye başka bir işlemle değişmiş olabilir."
+              );
+              refreshBudget();
+              return;
+            }
             Auth.logTechnicalError("Bütçe Gider Kaydı", err);
             showModalAlert(
               expenseModalAlert,

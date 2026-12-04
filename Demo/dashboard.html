@@ -105,7 +105,7 @@
             <span class="overview-badge">Atatürk Topluluğu · Üye Alanı</span>
             <h2 class="overview-welcome-title" id="memberWelcomeTitle">Hoş Geldiniz</h2>
             <p class="overview-welcome-sub">
-              Topluluk duyurularını takip edebilir, etkinliklere katılım durumunuzu bildirebilir ve hesap güvenliğinizi yönetebilirsiniz.
+              Topluluk duyurularını takip edebilir, etkinliklere katılım durumunuzu bildirebilir ve hesap ayarlarınızı yönetebilirsiniz.
             </p>
           </div>
 
@@ -123,22 +123,21 @@
           </div>
         </article>
 
-        <div class="overview-grid">
+        <article class="bento-card overview-card" aria-labelledby="memberInfoTitle">
+          <header class="overview-card-head">
+            <span class="kpi-icon overview-card-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+                <circle cx="12" cy="7" r="4" />
+              </svg>
+            </span>
+            <div>
+              <h3 class="members-title" id="memberInfoTitle">Üye Bilgileri</h3>
+              <p class="members-meta">Topluluğa kayıtlı profil bilgileriniz ve üyelik süreniz.</p>
+            </div>
+          </header>
 
-          <article class="bento-card overview-card" aria-labelledby="memberInfoTitle">
-            <header class="overview-card-head">
-              <span class="kpi-icon overview-card-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
-                  <circle cx="12" cy="7" r="4" />
-                </svg>
-              </span>
-              <div>
-                <h3 class="members-title" id="memberInfoTitle">Üye Bilgileri</h3>
-                <p class="members-meta">Topluluğa kayıtlı profil bilgileriniz ve üyelik süreniz.</p>
-              </div>
-            </header>
-
+          <div class="member-info-layout">
             <div class="member-duration-banner" aria-label="Üyelik süresi">
               <div class="member-duration-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -171,9 +170,405 @@
                 <dd><span class="overview-role-pill" id="memberRoleValue">Üye (Onaylı)</span></dd>
               </div>
             </dl>
+          </div>
+        </article>
+
+        <article class="bento-card overview-card" aria-labelledby="memberShortcutsTitle">
+          <header class="overview-card-head">
+            <span class="kpi-icon overview-card-icon overview-card-icon--warn" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+            </span>
+            <div>
+              <h3 class="members-title" id="memberShortcutsTitle">Hesap Ayarları Kısayolları</h3>
+              <p class="members-meta">Sık kullanılan hesap işlemlerine tek tıkla ulaşın.</p>
+            </div>
+          </header>
+
+          <div class="settings-shortcut-grid" id="memberShortcutGrid">
+            <button type="button" class="settings-shortcut" data-settings-target="password">
+              <span class="settings-shortcut-icon settings-shortcut-icon--warn" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                </svg>
+              </span>
+              <span class="settings-shortcut-text">
+                <span class="settings-shortcut-title">Şifre Değiştir</span>
+                <span class="settings-shortcut-sub">Hesap güvenliğinizi güncelleyin</span>
+              </span>
+            </button>
+
+            <button type="button" class="settings-shortcut" data-settings-target="profile">
+              <span class="settings-shortcut-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+                  <circle cx="12" cy="7" r="4" />
+                </svg>
+              </span>
+              <span class="settings-shortcut-text">
+                <span class="settings-shortcut-title">Profil Bilgilerini Güncelle</span>
+                <span class="settings-shortcut-sub">Ad ve soyad bilginizi düzenleyin</span>
+              </span>
+            </button>
+
+            <button type="button" class="settings-shortcut" data-settings-target="username">
+              <span class="settings-shortcut-icon settings-shortcut-icon--info" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="4" />
+                  <path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8" />
+                </svg>
+              </span>
+              <span class="settings-shortcut-text">
+                <span class="settings-shortcut-title">Kullanıcı Adını Değiştir</span>
+                <span class="settings-shortcut-sub">Benzersiz yeni bir kullanıcı adı seçin</span>
+              </span>
+            </button>
+
+            <button type="button" class="settings-shortcut" data-settings-target="email">
+              <span class="settings-shortcut-icon settings-shortcut-icon--success" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="2" y="4" width="20" height="16" rx="2" />
+                  <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+                </svg>
+              </span>
+              <span class="settings-shortcut-text">
+                <span class="settings-shortcut-title">E-posta Güncelle</span>
+                <span class="settings-shortcut-sub">Giriş e-posta adresinizi değiştirin</span>
+              </span>
+            </button>
+          </div>
+        </article>
+
+        <article class="bento-card announcements-widget" aria-labelledby="announcementsHeading">
+          <header class="participation-head">
+            <div class="overview-card-head">
+              <span class="kpi-icon overview-card-icon announcements-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="m3 11 18-5v12L3 14v-3z" />
+                  <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6" />
+                </svg>
+              </span>
+              <div>
+                <h3 class="members-title" id="announcementsHeading">Duyurular Özeti</h3>
+                <p class="members-meta" id="memberAnnouncementsSummaryMeta">Topluluk yönetiminden yayınlanan en güncel duyurular.</p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              id="openAllAnnouncementsBtn"
+              class="round-action-btn"
+              data-tooltip="Tümünü Gör"
+              title="Tüm Duyuruları Gör"
+              aria-label="Tüm duyuruları görmek için Duyurular sekmesine git"
+              hidden
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="5" y1="12" x2="19" y2="12" />
+                <polyline points="12 5 19 12 12 19" />
+              </svg>
+              <span class="round-action-badge" id="announcementsTotalBadge">0</span>
+            </button>
+          </header>
+
+          <div class="member-loading" id="announcementsLoading" role="status">
+            <svg class="btn-spinner" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+              <path d="M12 2a10 10 0 0 1 10 10" />
+            </svg>
+            <span>Duyurular yükleniyor...</span>
+          </div>
+
+          <ul class="announcement-list" id="memberAnnouncementsList" aria-label="Güncel duyurular"></ul>
+
+          <div class="member-empty announcement-empty" id="announcementsEmpty" hidden>
+            <p>Henüz yayınlanmış bir duyuru bulunmuyor.</p>
+          </div>
+        </article>
+
+        <article class="bento-card participation-widget" aria-labelledby="participationHeading">
+          <header class="participation-head">
+            <div class="overview-card-head">
+              <span class="kpi-icon overview-card-icon participation-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="4" width="18" height="18" rx="2" />
+                  <path d="M16 2v4" />
+                  <path d="M8 2v4" />
+                  <path d="M3 10h18" />
+                  <path d="m9 16 2 2 4-4" />
+                </svg>
+              </span>
+              <div>
+                <h3 class="members-title" id="participationHeading">Etkinlik Katılım Özeti</h3>
+                <p class="members-meta" id="memberParticipationMeta">Yanıt verdiğiniz en güncel etkinlikler listelenir.</p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              id="openAllParticipationBtn"
+              class="round-action-btn"
+              data-tooltip="Tümünü Gör"
+              title="Tüm Etkinlik Katılımlarını Gör"
+              aria-label="Tüm etkinlik katılım yanıtlarını gör"
+              hidden
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="8" y1="6" x2="21" y2="6" />
+                <line x1="8" y1="12" x2="21" y2="12" />
+                <line x1="8" y1="18" x2="21" y2="18" />
+                <line x1="3" y1="6" x2="3.01" y2="6" />
+                <line x1="3" y1="12" x2="3.01" y2="12" />
+                <line x1="3" y1="18" x2="3.01" y2="18" />
+              </svg>
+              <span class="round-action-badge" id="participationTotalBadge">0</span>
+            </button>
+          </header>
+
+          <div class="member-loading" id="memberParticipationLoading" role="status">
+            <svg class="btn-spinner" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+              <path d="M12 2a10 10 0 0 1 10 10" />
+            </svg>
+            <span>Katılım bilgileri yükleniyor...</span>
+          </div>
+
+          <ul class="participation-list" id="memberParticipationList" aria-label="Katılım yanıtlarınız"></ul>
+
+          <div class="member-empty announcement-empty" id="memberParticipationEmpty" hidden>
+            <p>Henüz hiçbir etkinliğe katılım yanıtı vermediniz.</p>
+          </div>
+        </article>
+      </section>
+
+      <section class="admin-view" id="panelMemberEvents" aria-labelledby="memberEventsHeading" hidden>
+        <article class="bento-card event-feed-card">
+          <header class="members-head">
+            <div>
+              <h2 class="members-title" id="memberEventsHeading">Topluluk Etkinlikleri</h2>
+              <p class="members-meta" id="memberEventsMeta">
+                Yaklaşan etkinlikler için “Katılıyorum” veya “Katılmıyorum” yanıtınızı bildirebilirsiniz.
+              </p>
+            </div>
+          </header>
+
+          <div class="member-loading" id="memberEventsLoading" role="status">
+            <svg class="btn-spinner" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+              <path d="M12 2a10 10 0 0 1 10 10" />
+            </svg>
+            <span>Etkinlikler yükleniyor...</span>
+          </div>
+
+          <div class="event-blog-grid" id="memberEventList" aria-label="Topluluk etkinlikleri"></div>
+
+          <div class="member-empty" id="memberEventsEmpty" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="4" width="18" height="18" rx="2" />
+              <path d="M16 2v4" />
+              <path d="M8 2v4" />
+              <path d="M3 10h18" />
+            </svg>
+            <p>Henüz yayınlanmış bir etkinlik bulunmuyor.</p>
+          </div>
+        </article>
+      </section>
+
+      <section class="admin-view" id="panelMemberSettings" aria-labelledby="memberViewTitle" hidden>
+        <div class="settings-grid">
+
+          <article class="bento-card overview-card settings-card" id="settingsProfileCard" aria-labelledby="settingsProfileTitle">
+            <header class="overview-card-head">
+              <span class="kpi-icon overview-card-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+                  <circle cx="12" cy="7" r="4" />
+                </svg>
+              </span>
+              <div>
+                <h3 class="members-title" id="settingsProfileTitle">Ad ve Soyad Değiştirme</h3>
+                <p class="members-meta">Profilinizde ve etkinlik katılım listelerinde görünen adınızı güncelleyin.</p>
+              </div>
+            </header>
+
+            <form id="memberProfileForm" class="overview-form" novalidate>
+              <div class="event-fields-row">
+                <div class="event-field">
+                  <label for="memberFirstName" class="event-label">Adı</label>
+                  <input
+                    type="text"
+                    id="memberFirstName"
+                    name="firstName"
+                    class="event-input"
+                    placeholder="Adınız"
+                    autocomplete="given-name"
+                    maxlength="40"
+                    required
+                    aria-invalid="false"
+                    aria-describedby="memberFirstNameError"
+                  />
+                  <p id="memberFirstNameError" class="field-error" role="alert" aria-live="polite" hidden></p>
+                </div>
+
+                <div class="event-field">
+                  <label for="memberLastName" class="event-label">Soyadı</label>
+                  <input
+                    type="text"
+                    id="memberLastName"
+                    name="lastName"
+                    class="event-input"
+                    placeholder="Soyadınız"
+                    autocomplete="family-name"
+                    maxlength="40"
+                    required
+                    aria-invalid="false"
+                    aria-describedby="memberLastNameError"
+                  />
+                  <p id="memberLastNameError" class="field-error" role="alert" aria-live="polite" hidden></p>
+                </div>
+              </div>
+
+              <div class="overview-form-actions">
+                <button type="submit" id="memberProfileSubmitBtn" class="admin-btn admin-btn--primary event-submit-btn">
+                  <svg class="btn-spinner" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true" hidden>
+                    <path d="M12 2a10 10 0 0 1 10 10" />
+                  </svg>
+                  <span class="btn-label">Ad Soyad Kaydet</span>
+                </button>
+              </div>
+            </form>
           </article>
 
-          <article class="bento-card overview-card" aria-labelledby="memberPasswordTitle">
+          <article class="bento-card overview-card settings-card" id="settingsUsernameCard" aria-labelledby="settingsUsernameTitle">
+            <header class="overview-card-head">
+              <span class="kpi-icon overview-card-icon settings-icon--info" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="4" />
+                  <path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8" />
+                </svg>
+              </span>
+              <div>
+                <h3 class="members-title" id="settingsUsernameTitle">Kullanıcı Adı Değiştirme</h3>
+                <p class="members-meta">Kullanıcı adınız topluluk genelinde benzersiz olmalıdır.</p>
+              </div>
+            </header>
+
+            <form id="memberUsernameForm" class="overview-form" novalidate>
+              <p class="settings-current">Mevcut kullanıcı adı: <strong id="settingsCurrentUsername">—</strong></p>
+
+              <div class="event-field">
+                <label for="memberNewUsername" class="event-label">Yeni Kullanıcı Adı</label>
+                <input
+                  type="text"
+                  id="memberNewUsername"
+                  name="newUsername"
+                  class="event-input"
+                  placeholder="ör. ataturk_genclik"
+                  autocomplete="username"
+                  autocapitalize="none"
+                  spellcheck="false"
+                  maxlength="20"
+                  required
+                  aria-invalid="false"
+                  aria-describedby="memberNewUsernameHint memberNewUsernameError"
+                />
+                <p id="memberNewUsernameHint" class="field-hint">3–20 karakter; küçük harf (a-z), rakam ve alt çizgi (_) kullanabilirsiniz.</p>
+                <p id="memberNewUsernameError" class="field-error" role="alert" aria-live="polite" hidden></p>
+              </div>
+
+              <div class="overview-form-actions">
+                <button type="submit" id="memberUsernameSubmitBtn" class="admin-btn admin-btn--primary event-submit-btn">
+                  <svg class="btn-spinner" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true" hidden>
+                    <path d="M12 2a10 10 0 0 1 10 10" />
+                  </svg>
+                  <span class="btn-label">Kullanıcı Adını Güncelle</span>
+                </button>
+              </div>
+            </form>
+          </article>
+
+          <article class="bento-card overview-card settings-card" id="settingsEmailCard" aria-labelledby="settingsEmailTitle">
+            <header class="overview-card-head">
+              <span class="kpi-icon overview-card-icon settings-icon--success" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="2" y="4" width="20" height="16" rx="2" />
+                  <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+                </svg>
+              </span>
+              <div>
+                <h3 class="members-title" id="settingsEmailTitle">E-posta Adresi Değiştirme</h3>
+                <p class="members-meta">Güvenliğiniz için işlem öncesinde mevcut şifreniz doğrulanır.</p>
+              </div>
+            </header>
+
+            <form id="memberEmailForm" class="overview-form" novalidate>
+              <p class="settings-current">Mevcut e-posta: <strong id="settingsCurrentEmail">—</strong></p>
+
+              <p class="settings-pending-note" id="memberEmailPendingNote" role="status" hidden></p>
+
+              <div class="event-field">
+                <label for="memberNewEmail" class="event-label">Yeni E-posta Adresi</label>
+                <input
+                  type="email"
+                  id="memberNewEmail"
+                  name="newEmail"
+                  class="event-input"
+                  placeholder="ad.soyad@ornek.edu.tr"
+                  autocomplete="email"
+                  autocapitalize="none"
+                  spellcheck="false"
+                  maxlength="120"
+                  required
+                  aria-invalid="false"
+                  aria-describedby="memberNewEmailError"
+                />
+                <p id="memberNewEmailError" class="field-error" role="alert" aria-live="polite" hidden></p>
+              </div>
+
+              <div class="event-field">
+                <label for="memberEmailPassword" class="event-label">Mevcut Şifre</label>
+                <div class="input-wrapper">
+                  <input
+                    type="password"
+                    id="memberEmailPassword"
+                    name="emailPassword"
+                    class="event-input has-trailing-btn"
+                    placeholder="Doğrulama için mevcut şifreniz"
+                    autocomplete="current-password"
+                    required
+                    aria-invalid="false"
+                    aria-describedby="memberEmailPasswordError"
+                  />
+                  <button
+                    type="button"
+                    class="password-toggle-btn overview-pw-toggle"
+                    data-toggle-password="memberEmailPassword"
+                    data-visible="false"
+                    aria-label="Şifreyi göster"
+                    aria-pressed="false"
+                  >
+                    <svg class="eye-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path class="eye-lid" d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z" />
+                      <circle class="eye-pupil" cx="12" cy="12" r="3" />
+                      <line class="eye-slash" x1="3" y1="3" x2="21" y2="21" />
+                    </svg>
+                  </button>
+                </div>
+                <p id="memberEmailPasswordError" class="field-error" role="alert" aria-live="polite" hidden></p>
+              </div>
+
+              <div class="overview-form-actions">
+                <button type="submit" id="memberEmailSubmitBtn" class="admin-btn admin-btn--primary event-submit-btn">
+                  <svg class="btn-spinner" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true" hidden>
+                    <path d="M12 2a10 10 0 0 1 10 10" />
+                  </svg>
+                  <span class="btn-label">E-postayı Güncelle</span>
+                </button>
+              </div>
+            </form>
+          </article>
+
+          <article class="bento-card overview-card settings-card" id="settingsPasswordCard" aria-labelledby="memberPasswordTitle">
             <header class="overview-card-head">
               <span class="kpi-icon overview-card-icon overview-card-icon--warn" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -295,64 +690,34 @@
             </form>
           </article>
         </div>
+      </section>
 
-        <article class="bento-card announcements-widget" aria-labelledby="announcementsHeading">
-          <header class="overview-card-head">
-            <span class="kpi-icon overview-card-icon announcements-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="m3 11 18-5v12L3 14v-3z" />
-                <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6" />
-              </svg>
-            </span>
+      <section class="admin-view" id="panelMemberAnnouncements" aria-labelledby="memberAnnouncementsTabHeading" hidden>
+        <article class="bento-card event-feed-card">
+          <header class="members-head">
             <div>
-              <h3 class="members-title" id="announcementsHeading">Duyurular Özeti</h3>
-              <p class="members-meta">Topluluk yönetiminden yayınlanan en güncel duyurular.</p>
+              <h2 class="members-title" id="memberAnnouncementsTabHeading">Topluluk Duyuruları</h2>
+              <p class="members-meta" id="memberAnnouncementsTabMeta">
+                Topluluk yönetiminden yayınlanan tüm resmi duyurular en yeniden eskiye listelenir.
+              </p>
             </div>
           </header>
 
-          <div class="member-loading" id="announcementsLoading" role="status">
+          <div class="member-loading" id="memberAnnouncementsTabLoading" role="status">
             <svg class="btn-spinner" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
               <path d="M12 2a10 10 0 0 1 10 10" />
             </svg>
             <span>Duyurular yükleniyor...</span>
           </div>
 
-          <ul class="announcement-list" id="memberAnnouncementsList" aria-label="Güncel duyurular"></ul>
+          <div class="member-announcements-grid" id="memberAnnouncementsFullList" aria-label="Tüm topluluk duyuruları"></div>
 
-          <div class="member-empty announcement-empty" id="announcementsEmpty" hidden>
-            <p>Henüz yayınlanmış bir duyuru bulunmuyor.</p>
-          </div>
-        </article>
-      </section>
-
-      <section class="admin-view" id="panelMemberEvents" aria-labelledby="memberEventsHeading" hidden>
-        <article class="bento-card event-feed-card">
-          <header class="members-head">
-            <div>
-              <h2 class="members-title" id="memberEventsHeading">Topluluk Etkinlikleri</h2>
-              <p class="members-meta" id="memberEventsMeta">
-                Yaklaşan etkinlikler için “Katılıyorum” veya “Katılmıyorum” yanıtınızı bildirebilirsiniz.
-              </p>
-            </div>
-          </header>
-
-          <div class="member-loading" id="memberEventsLoading" role="status">
-            <svg class="btn-spinner" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
-              <path d="M12 2a10 10 0 0 1 10 10" />
-            </svg>
-            <span>Etkinlikler yükleniyor...</span>
-          </div>
-
-          <div class="event-blog-grid" id="memberEventList" aria-label="Topluluk etkinlikleri"></div>
-
-          <div class="member-empty" id="memberEventsEmpty" hidden>
+          <div class="member-empty" id="memberAnnouncementsTabEmpty" hidden>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <rect x="3" y="4" width="18" height="18" rx="2" />
-              <path d="M16 2v4" />
-              <path d="M8 2v4" />
-              <path d="M3 10h18" />
+              <path d="m3 11 18-5v12L3 14v-3z" />
+              <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6" />
             </svg>
-            <p>Henüz yayınlanmış bir etkinlik bulunmuyor.</p>
+            <p>Henüz yayınlanmış bir duyuru bulunmuyor.</p>
           </div>
         </article>
       </section>
@@ -392,12 +757,105 @@
               <span class="nav-count" id="navMemberEventsCount" title="Toplam etkinlik" hidden>0</span>
             </button>
           </li>
+          <li>
+            <button type="button" class="nav-item" data-panel="announcements">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m3 11 18-5v12L3 14v-3z" />
+                <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6" />
+              </svg>
+              <span class="nav-label">Duyurular</span>
+              <span class="nav-count" id="navMemberAnnouncementsCount" title="Toplam duyuru" hidden>0</span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="nav-item" data-panel="settings">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+              <span class="nav-label">Hesap Ayarları</span>
+            </button>
+          </li>
         </ul>
       </nav>
 
       <p class="sidebar-foot">Atatürk Topluluğu Üye Portalı</p>
     </aside>
   </div>
+
+  <dialog class="admin-dialog event-detail-dialog" id="memberEventDialog" aria-labelledby="eventDetailTitle">
+    <div class="event-detail-shell">
+      <div class="event-detail-media">
+        <img id="eventDetailImg" class="event-detail-img" alt="" hidden />
+        <div class="event-card-fallback event-detail-fallback" id="eventDetailFallback" aria-hidden="true"></div>
+        <span class="event-date-badge" id="eventDetailDate">—</span>
+        <span class="event-expired-badge event-detail-ended" id="eventDetailEndedBadge" hidden></span>
+        <button type="button" class="event-detail-close" id="eventDetailCloseBtn" aria-label="Etkinlik detayını kapat">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="event-detail-body">
+        <p class="topbar-eyebrow">Etkinlik Detayı</p>
+        <h2 class="event-detail-title" id="eventDetailTitle">Etkinlik</h2>
+        <p class="event-detail-creator" id="eventDetailCreator"></p>
+
+        <p class="event-detail-lock" id="eventDetailLockNote" role="status" hidden></p>
+
+        <p class="event-detail-desc" id="eventDetailDesc"></p>
+
+        <div class="event-rsvp-bar event-detail-rsvp" role="group" aria-label="Katılım yanıtı">
+          <button type="button" class="event-rsvp-btn event-rsvp-btn--attend" id="eventDetailAttendBtn" data-rsvp="attending" aria-pressed="false">
+            <span>Katılıyorum</span>
+            <span class="rsvp-count" id="eventDetailAttendCount">0</span>
+          </button>
+          <button type="button" class="event-rsvp-btn event-rsvp-btn--decline" id="eventDetailDeclineBtn" data-rsvp="declined" aria-pressed="false">
+            <span>Katılmıyorum</span>
+            <span class="rsvp-count" id="eventDetailDeclineCount">0</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="admin-dialog participation-dialog" id="memberParticipationDialog" aria-labelledby="participationDialogTitle">
+    <div class="participation-dialog-body">
+      <header class="status-dialog-head">
+        <div>
+          <p class="topbar-eyebrow">Katılım Geçmişi</p>
+          <h2 class="dialog-title" id="participationDialogTitle">Tüm Etkinlik Katılımlarım</h2>
+          <p class="status-dialog-sub" id="participationDialogSub">Katılıyorum veya Katılmıyorum yanıtı verdiğiniz tüm etkinlikler.</p>
+        </div>
+        <button type="button" class="admin-btn admin-btn--ghost admin-btn--icon" id="participationDialogCloseBtn" aria-label="Pencereyi kapat">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </header>
+
+      <div class="filter-pills" id="participationFilterBar" role="group" aria-label="Katılım durumuna göre filtrele">
+        <button type="button" class="filter-pill is-active" data-p-filter="all" aria-pressed="true">
+          Tümü <span class="pill-count" id="pCountAll">0</span>
+        </button>
+        <button type="button" class="filter-pill" data-p-filter="attending" aria-pressed="false">
+          Katılıyorum <span class="pill-count" id="pCountAttending">0</span>
+        </button>
+        <button type="button" class="filter-pill" data-p-filter="declined" aria-pressed="false">
+          Katılmıyorum <span class="pill-count" id="pCountDeclined">0</span>
+        </button>
+      </div>
+
+      <ul class="participation-list participation-list--modal" id="allParticipationList" aria-live="polite"></ul>
+
+      <div class="member-empty status-empty" id="allParticipationEmpty" hidden>
+        <p id="allParticipationEmptyText">Bu filtreye uygun etkinlik yanıtı bulunmuyor.</p>
+      </div>
+    </div>
+  </dialog>
 
   <div class="toast-region" id="memberToastRegion" role="status" aria-live="polite"></div>
 
