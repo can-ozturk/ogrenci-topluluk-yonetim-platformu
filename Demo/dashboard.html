@@ -242,6 +242,58 @@
           </div>
         </article>
 
+        <article class="bento-card overview-card ticket-hub-card" aria-labelledby="memberTicketHubTitle">
+          <header class="ticket-hub-head">
+            <div class="overview-card-head">
+              <span class="kpi-icon overview-card-icon ticket-hub-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" />
+                  <path d="M13 5v2" />
+                  <path d="M13 17v2" />
+                  <path d="M13 11v2" />
+                </svg>
+              </span>
+              <div>
+                <h3 class="members-title" id="memberTicketHubTitle">Destek Talepleri</h3>
+                <p class="members-meta" id="memberTicketHubMeta">
+                  Hesap, üyelik veya teknik destek talepleriniz için ticket oluşturabilir ve mevcut taleplerinizi takip edebilirsiniz.
+                </p>
+              </div>
+            </div>
+
+            <span class="ticket-quota-pill" id="memberTicketQuotaBadge" aria-live="polite">
+              Açık Ticket: 0 / 3
+            </span>
+          </header>
+
+          <div class="ticket-hub-actions">
+            <button type="button" id="openCreateTicketBtn" class="admin-btn admin-btn--primary ticket-cta-btn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="12" y1="5" x2="12" y2="19" />
+                <line x1="5" y1="12" x2="19" y2="12" />
+              </svg>
+              <span>Ticket Aç</span>
+            </button>
+
+            <button type="button" id="openListTicketsBtn" class="admin-btn admin-btn--ghost ticket-cta-btn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="8" y1="6" x2="21" y2="6" />
+                <line x1="8" y1="12" x2="21" y2="12" />
+                <line x1="8" y1="18" x2="21" y2="18" />
+                <line x1="3" y1="6" x2="3.01" y2="6" />
+                <line x1="3" y1="12" x2="3.01" y2="12" />
+                <line x1="3" y1="18" x2="3.01" y2="18" />
+              </svg>
+              <span>Ticketleri Listele</span>
+              <span class="pill-count" id="memberTicketTotalCount">0</span>
+            </button>
+          </div>
+
+          <p class="ticket-limit-note" id="memberTicketLimitNote" role="status" hidden>
+            En fazla 3 aktif ("Açık") ticket oluşturabilirsiniz. Yeni bir ticket açmak için mevcut açık taleplerinizden birini iptal edebilir veya yetkili tarafından sonuçlanmasını bekleyebilirsiniz.
+          </p>
+        </article>
+
         <article class="bento-card announcements-widget" aria-labelledby="announcementsHeading">
           <header class="participation-head">
             <div class="overview-card-head">
@@ -857,6 +909,331 @@
     </div>
   </dialog>
 
+  <dialog class="admin-dialog ticket-dialog" id="memberTicketCreateDialog" aria-labelledby="ticketCreateDialogTitle">
+    <form id="memberTicketForm" class="ticket-dialog-body" novalidate>
+      <header class="status-dialog-head">
+        <div>
+          <p class="topbar-eyebrow">Destek Talebi</p>
+          <h2 class="dialog-title" id="ticketCreateDialogTitle">Ticket Aç</h2>
+          <p class="status-dialog-sub">Talebinizi detaylı şekilde iletin; öğrenci numaranız ve e-posta adresiniz hesabınızdan otomatik alınır.</p>
+        </div>
+        <button type="button" class="admin-btn admin-btn--ghost admin-btn--icon" id="ticketCreateCloseBtn" aria-label="Pencereyi kapat">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </header>
+
+      <div id="ticketCreateAlert" class="budget-modal-alert" role="alert" aria-live="polite" hidden></div>
+
+      <div class="ticket-form-scroll">
+        <div class="event-field">
+          <label for="ticketTitleInput" class="event-label">Başlık</label>
+          <input
+            type="text"
+            id="ticketTitleInput"
+            name="ticketTitle"
+            class="event-input"
+            placeholder="Talebinizi özetleyen kısa bir başlık yazın"
+            maxlength="120"
+            required
+            aria-invalid="false"
+            aria-describedby="ticketTitleError"
+          />
+          <p id="ticketTitleError" class="field-error" role="alert" aria-live="polite" hidden></p>
+        </div>
+
+        <div class="event-fields-row">
+          <div class="event-field">
+            <label for="ticketStudentNoInput" class="event-label ticket-label-locked">
+              <span>Öğrenci No</span>
+              <span class="ticket-readonly-tag">Değiştirilemez</span>
+            </label>
+            <input
+              type="text"
+              id="ticketStudentNoInput"
+              name="studentNumber"
+              class="event-input ticket-input-readonly"
+              readonly
+              aria-readonly="true"
+              tabindex="-1"
+              value=""
+            />
+          </div>
+
+          <div class="event-field">
+            <label for="ticketEmailInput" class="event-label ticket-label-locked">
+              <span>E - Posta</span>
+              <span class="ticket-readonly-tag">Değiştirilemez</span>
+            </label>
+            <input
+              type="email"
+              id="ticketEmailInput"
+              name="email"
+              class="event-input ticket-input-readonly"
+              readonly
+              aria-readonly="true"
+              tabindex="-1"
+              value=""
+            />
+          </div>
+        </div>
+
+        <div class="event-field">
+          <label for="ticketTopicSelect" class="event-label">Konu</label>
+          <select
+            id="ticketTopicSelect"
+            name="ticketTopic"
+            class="event-input budget-select"
+            required
+            aria-invalid="false"
+            aria-describedby="ticketTopicError"
+          >
+            <option value="">Konu seçin...</option>
+            <option value="Hesap Kapatma">Hesap Kapatma</option>
+            <option value="Üyelik ve Profil Bilgisi Güncelleme">Üyelik ve Profil Bilgisi Güncelleme</option>
+            <option value="Giriş ve Hesap Erişim Sorunu">Giriş ve Hesap Erişim Sorunu</option>
+            <option value="Etkinlik ve Katılım Sorunu">Etkinlik ve Katılım Sorunu</option>
+            <option value="Duyuru ve Bilgilendirme Talebi">Duyuru ve Bilgilendirme Talebi</option>
+            <option value="Teknik Hata Bildirimi">Teknik Hata Bildirimi</option>
+            <option value="__custom__">Diğer (Kendiniz yazın)</option>
+          </select>
+          <p id="ticketTopicError" class="field-error" role="alert" aria-live="polite" hidden></p>
+        </div>
+
+        <div class="event-field" id="ticketCustomTopicWrap" hidden>
+          <label for="ticketCustomTopicInput" class="event-label">Özel Konu</label>
+          <input
+            type="text"
+            id="ticketCustomTopicInput"
+            name="customTopic"
+            class="event-input"
+            placeholder="Konuyu kısaca yazın (ör. Belgelerim hakkında)"
+            maxlength="100"
+            aria-invalid="false"
+            aria-describedby="ticketCustomTopicError"
+          />
+          <p id="ticketCustomTopicError" class="field-error" role="alert" aria-live="polite" hidden></p>
+        </div>
+
+        <div class="event-field">
+          <div class="ticket-label-row">
+            <label for="ticketDescInput" class="event-label">Açıklama</label>
+            <span class="ticket-char-count" id="ticketDescCounter">0 / 2000</span>
+          </div>
+          <textarea
+            id="ticketDescInput"
+            name="ticketDescription"
+            class="event-textarea"
+            rows="4"
+            maxlength="2000"
+            placeholder="Yaşadığınız sorunu veya talebinizi ayrıntılı olarak açıklayın..."
+            required
+            aria-invalid="false"
+            aria-describedby="ticketDescError"
+          ></textarea>
+          <p id="ticketDescError" class="field-error" role="alert" aria-live="polite" hidden></p>
+        </div>
+
+        <div class="event-field">
+          <label for="ticketPhotoInput" class="event-label">Ekran görüntüsü ya da fotoğraf <span class="ticket-optional-tag">(İsteğe bağlı)</span></label>
+          <div class="photo-dropzone ticket-photo-dropzone" id="ticketPhotoDropzone">
+            <input
+              type="file"
+              id="ticketPhotoInput"
+              name="ticketPhoto"
+              class="photo-input-sr"
+              accept="image/jpeg,image/png,image/webp,image/gif"
+              aria-invalid="false"
+              aria-describedby="ticketPhotoHint ticketPhotoError"
+            />
+            <label for="ticketPhotoInput" class="photo-placeholder ticket-photo-placeholder" id="ticketPhotoPlaceholder">
+              <span class="photo-upload-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="3" width="18" height="18" rx="3" />
+                  <circle cx="8.5" cy="8.5" r="1.5" />
+                  <path d="m21 15-5-5L5 21" />
+                </svg>
+              </span>
+              <span class="photo-placeholder-title">Görsel Seç</span>
+              <span class="photo-placeholder-sub">Yalnızca JPG, PNG, WebP veya GIF (maks. 5 MB)</span>
+            </label>
+
+            <div class="photo-preview-wrap" id="ticketPhotoPreviewWrap" hidden>
+              <img id="ticketPhotoPreview" class="photo-preview-img ticket-photo-preview-img" alt="Eklenen görsel önizlemesi" />
+              <div class="photo-preview-bar">
+                <span class="photo-file-name" id="ticketPhotoName"></span>
+                <button
+                  type="button"
+                  id="ticketPhotoClearBtn"
+                  class="admin-btn admin-btn--danger photo-clear-btn"
+                  aria-label="Seçili görseli kaldır"
+                >
+                  Kaldır
+                </button>
+              </div>
+            </div>
+          </div>
+          <p id="ticketPhotoHint" class="field-hint">Sadece görsel formatları kabul edilir; PDF veya belge dosyaları yüklenemez.</p>
+          <p id="ticketPhotoError" class="field-error" role="alert" aria-live="polite" hidden></p>
+        </div>
+      </div>
+
+      <div class="dialog-actions">
+        <button type="button" id="ticketCreateCancelBtn" class="admin-btn admin-btn--ghost">Vazgeç</button>
+        <button type="submit" id="ticketCreateSubmitBtn" class="admin-btn admin-btn--primary">
+          <svg class="btn-spinner" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true" hidden>
+            <path d="M12 2a10 10 0 0 1 10 10" />
+          </svg>
+          <span class="btn-label">Ticket Gönder</span>
+        </button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="admin-dialog ticket-list-dialog" id="memberTicketListDialog" aria-labelledby="memberTicketListTitle">
+    <div class="ticket-dialog-body">
+      <header class="status-dialog-head">
+        <div>
+          <p class="topbar-eyebrow">Destek Geçmişim</p>
+          <h2 class="dialog-title" id="memberTicketListTitle">Ticketlerim</h2>
+          <p class="status-dialog-sub" id="memberTicketListSub">Oluşturduğunuz tüm açık ve sonuçlanmış destek talepleri.</p>
+        </div>
+        <button type="button" class="admin-btn admin-btn--ghost admin-btn--icon" id="memberTicketListCloseBtn" aria-label="Pencereyi kapat">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </header>
+
+      <div class="ticket-list-toolbar">
+        <div class="filter-pills" id="memberTicketFilterBar" role="group" aria-label="Ticket durumuna göre filtrele">
+          <button type="button" class="filter-pill is-active" data-t-filter="all" aria-pressed="true">
+            Tümü <span class="pill-count" id="mTicketCountAll">0</span>
+          </button>
+          <button type="button" class="filter-pill" data-t-filter="Açık" aria-pressed="false">
+            Açık <span class="pill-count" id="mTicketCountOpen">0</span>
+          </button>
+          <button type="button" class="filter-pill" data-t-filter="Sonuçlandı" aria-pressed="false">
+            Sonuçlandı <span class="pill-count" id="mTicketCountResolved">0</span>
+          </button>
+        </div>
+
+        <button type="button" id="memberTicketRefreshBtn" class="admin-btn admin-btn--ghost">
+          Yenile
+        </button>
+      </div>
+
+      <div class="member-loading" id="memberTicketListLoading" role="status" hidden>
+        <svg class="btn-spinner" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+          <path d="M12 2a10 10 0 0 1 10 10" />
+        </svg>
+        <span>Ticketler yükleniyor...</span>
+      </div>
+
+      <ul class="ticket-list" id="memberTicketList" aria-live="polite"></ul>
+
+      <div class="member-empty status-empty" id="memberTicketListEmpty" hidden>
+        <p id="memberTicketListEmptyText">Henüz oluşturduğunuz bir destek talebi bulunmuyor.</p>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="admin-dialog ticket-detail-dialog" id="memberTicketDetailDialog" aria-labelledby="memberTicketDetailTitle">
+    <div class="ticket-dialog-body">
+      <header class="status-dialog-head">
+        <div class="ticket-detail-head-text">
+          <div class="ticket-detail-badges">
+            <span class="topbar-eyebrow">Ticket Detayı</span>
+            <span class="ticket-status-badge" id="memberTicketDetailStatus">Açık</span>
+          </div>
+          <h2 class="dialog-title" id="memberTicketDetailTitle">Ticket</h2>
+          <p class="status-dialog-sub" id="memberTicketDetailDate">—</p>
+        </div>
+        <button type="button" class="admin-btn admin-btn--ghost admin-btn--icon" id="memberTicketDetailCloseBtn" aria-label="Detayı kapat">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </header>
+
+      <div class="ticket-detail-scroll">
+        <dl class="ticket-meta-grid">
+          <div class="ticket-meta-item">
+            <dt>Konu</dt>
+            <dd id="memberTicketDetailTopic">—</dd>
+          </div>
+          <div class="ticket-meta-item">
+            <dt>Öğrenci No</dt>
+            <dd id="memberTicketDetailStudentNo">—</dd>
+          </div>
+          <div class="ticket-meta-item">
+            <dt>E - Posta</dt>
+            <dd id="memberTicketDetailEmail">—</dd>
+          </div>
+          <div class="ticket-meta-item">
+            <dt>Durum</dt>
+            <dd id="memberTicketDetailStatusText">—</dd>
+          </div>
+        </dl>
+
+        <div class="ticket-section-box">
+          <h3 class="ticket-section-label">Açıklama</h3>
+          <p class="ticket-description-text" id="memberTicketDetailDesc"></p>
+        </div>
+
+        <div class="ticket-section-box" id="memberTicketDetailAttachmentWrap" hidden>
+          <h3 class="ticket-section-label">Ekran Görüntüsü / Fotoğraf</h3>
+          <div class="ticket-attachment-frame">
+            <img id="memberTicketDetailImg" class="ticket-attachment-img" alt="Ticket eki görseli" />
+          </div>
+          <p class="ticket-attachment-caption" id="memberTicketDetailAttachmentName"></p>
+        </div>
+
+        <div class="ticket-resolution-box" id="memberTicketDetailResolutionWrap" hidden>
+          <div class="ticket-resolution-head">
+            <span class="ticket-resolution-badge">Yetkili Sonuçlandırma Mesajı</span>
+            <span class="ticket-resolution-date" id="memberTicketDetailResolvedAt"></span>
+          </div>
+          <p class="ticket-resolution-text" id="memberTicketDetailResolutionMsg"></p>
+          <p class="ticket-resolution-by" id="memberTicketDetailResolvedBy"></p>
+        </div>
+      </div>
+
+      <div class="dialog-actions ticket-detail-actions">
+        <button type="button" id="memberTicketCancelBtn" class="admin-btn admin-btn--danger" hidden>
+          <svg class="btn-spinner" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true" hidden>
+            <path d="M12 2a10 10 0 0 1 10 10" />
+          </svg>
+          <span class="btn-label">Ticketi İptal Et</span>
+        </button>
+        <button type="button" id="memberTicketDetailBackBtn" class="admin-btn admin-btn--ghost">Listeye Dön</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="admin-dialog" id="memberConfirmDialog" aria-labelledby="memberConfirmTitle" aria-describedby="memberConfirmMessage">
+    <form method="dialog" class="dialog-body">
+      <span class="dialog-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
+          <line x1="12" y1="9" x2="12" y2="13" />
+          <line x1="12" y1="17" x2="12.01" y2="17" />
+        </svg>
+      </span>
+      <h2 class="dialog-title" id="memberConfirmTitle">İşlemi onaylayın</h2>
+      <p class="dialog-message" id="memberConfirmMessage"></p>
+      <p class="dialog-note" id="memberConfirmNote" hidden></p>
+      <div class="dialog-actions">
+        <button type="submit" value="cancel" class="admin-btn admin-btn--ghost" id="memberConfirmCancelBtn">Vazgeç</button>
+        <button type="submit" value="confirm" class="admin-btn admin-btn--danger" id="memberConfirmOkBtn">İptal Et</button>
+      </div>
+    </form>
+  </dialog>
+
   <div class="toast-region" id="memberToastRegion" role="status" aria-live="polite"></div>
 
   <script defer src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
@@ -866,6 +1243,8 @@
   <script defer src="./js/theme.js"></script>
   <script defer src="./js/ui.js"></script>
   <script defer src="./js/auth.js"></script>
+  <script defer src="./js/tickets-core.js"></script>
+  <script defer src="./js/member-tickets.js"></script>
   <script defer src="./js/member-dashboard.js"></script>
 </body>
 </html>

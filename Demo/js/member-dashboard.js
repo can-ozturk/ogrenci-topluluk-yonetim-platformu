@@ -253,66 +253,56 @@
   }
 
   function fetchMemberProfile(cfg, Auth, session) {
-    return Auth.rtdbRequest(
+    var rtdbPromise = Auth.rtdbRequest(
       cfg,
       "GET",
       "users/" + encodeURIComponent(session.uid),
       session.idToken
-    )
-      .then(function (u) {
-        if (u && typeof u === "object") {
-          return {
-            uid: session.uid,
-            firstName: u.firstName || "",
-            lastName: u.lastName || "",
-            username: u.username || "",
-            email: u.email || session.email || "",
-            pendingEmail: u.pendingEmail || "",
-            role: u.role || "member",
-            status: u.status || "",
-            createdAt: u.createdAt || null
-          };
-        }
-        return null;
+    ).catch(function () {
+      return null;
+    });
+
+    var fsUrl =
+      "https://firestore.googleapis.com/v1/" +
+      Auth.firestoreRoot(cfg) +
+      "/users/" +
+      encodeURIComponent(session.uid) +
+      "?key=" +
+      encodeURIComponent(cfg.apiKey);
+
+    var fsPromise = window
+      .fetch(fsUrl, { headers: { Authorization: "Bearer " + session.idToken } })
+      .then(function (res) {
+        return res.ok ? res.json() : null;
       })
       .catch(function () {
         return null;
-      })
-      .then(function (fromRtdb) {
-        if (fromRtdb) return fromRtdb;
-
-        var url =
-          "https://firestore.googleapis.com/v1/" +
-          Auth.firestoreRoot(cfg) +
-          "/users/" +
-          encodeURIComponent(session.uid) +
-          "?key=" +
-          encodeURIComponent(cfg.apiKey);
-
-        return window
-          .fetch(url, { headers: { Authorization: "Bearer " + session.idToken } })
-          .then(function (res) {
-            return res.ok ? res.json() : null;
-          })
-          .then(function (doc) {
-            if (!doc || !doc.fields) return null;
-            var f = doc.fields;
-            return {
-              uid: session.uid,
-              firstName: strField(f, "firstName"),
-              lastName: strField(f, "lastName"),
-              username: strField(f, "username"),
-              email: strField(f, "email") || session.email || "",
-              pendingEmail: strField(f, "pendingEmail"),
-              role: strField(f, "role") || "member",
-              status: strField(f, "status"),
-              createdAt: tsField(f, "createdAt") || doc.createTime || null
-            };
-          })
-          .catch(function () {
-            return null;
-          });
       });
+
+    return Promise.all([rtdbPromise, fsPromise]).then(function (results) {
+      var u = results[0] && typeof results[0] === "object" ? results[0] : null;
+      var doc = results[1] && results[1].fields ? results[1] : null;
+      if (!u && !doc) return null;
+
+      var f = doc ? doc.fields : null;
+      return {
+        uid: session.uid,
+        firstName: (u && u.firstName) || strField(f, "firstName"),
+        lastName: (u && u.lastName) || strField(f, "lastName"),
+        studentNumber: (u && u.studentNumber) || strField(f, "studentNumber"),
+        department: (u && u.department) || strField(f, "department"),
+        username: (u && u.username) || strField(f, "username"),
+        email: (u && u.email) || strField(f, "email") || session.email || "",
+        pendingEmail: (u && u.pendingEmail) || strField(f, "pendingEmail"),
+        role: (u && u.role) || strField(f, "role") || "member",
+        status: (u && u.status) || strField(f, "status"),
+        createdAt:
+          (u && u.createdAt) ||
+          tsField(f, "createdAt") ||
+          (doc && doc.createTime) ||
+          null
+      };
+    });
   }
 
   function syncVerifiedEmailIfNeeded(cfg, Auth, session, profile) {
@@ -2386,6 +2376,12 @@
             state.profile.firstName = firstVal;
             state.profile.lastName = lastVal;
             renderProfileUI();
+            if (
+              window.AtaturkMemberTickets &&
+              typeof window.AtaturkMemberTickets.onProfileUpdated === "function"
+            ) {
+              window.AtaturkMemberTickets.onProfileUpdated(state.profile);
+            }
             showToast("Ad ve soyad bilginiz başarıyla güncellendi.", "success");
           })
           .catch(function (err) {
@@ -2534,6 +2530,12 @@
               state.profile.email = result.email;
               state.profile.pendingEmail = "";
               renderProfileUI();
+              if (
+                window.AtaturkMemberTickets &&
+                typeof window.AtaturkMemberTickets.onProfileUpdated === "function"
+              ) {
+                window.AtaturkMemberTickets.onProfileUpdated(state.profile);
+              }
               showToast("E-posta adresiniz başarıyla güncellendi.", "success");
             }
           })
@@ -2639,6 +2641,17 @@
             if (gate) gate.setAttribute("hidden", "hidden");
             shell.removeAttribute("hidden");
             switchPanel("overview");
+
+            if (
+              window.AtaturkMemberTickets &&
+              typeof window.AtaturkMemberTickets.onMemberReady === "function"
+            ) {
+              window.AtaturkMemberTickets.onMemberReady({
+                session: state.session,
+                profile: state.profile,
+                showToast: showToast
+              });
+            }
 
             fetchAnnouncements(cfg, Auth, session)
               .then(renderAnnouncements)
