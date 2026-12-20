@@ -1330,6 +1330,12 @@
       if (target === "members" && canAccessMembersModule(state.adminRole)) {
         if (panelMembersEl) panelMembersEl.removeAttribute("hidden");
         refreshMembers();
+        if (
+          window.AtaturkTicketsAdmin &&
+          typeof window.AtaturkTicketsAdmin.refresh === "function"
+        ) {
+          window.AtaturkTicketsAdmin.refresh();
+        }
         return;
       }
 
@@ -1436,12 +1442,20 @@
             showToast: showToast,
             confirmAction: confirmAction,
             updateAdminHeader: updateAdminHeader,
+            canAccessMembersModule: canAccessMembersModule,
             canAccessEventsModule: canAccessEventsModule,
             canAccessAnnouncementsModule: canAccessAnnouncementsModule
           };
 
           if (window.AtaturkOverview && typeof window.AtaturkOverview.onAdminReady === "function") {
             window.AtaturkOverview.onAdminReady(window.AtaturkAdmin);
+          }
+          if (
+            canAccessMembersModule(state.adminRole) &&
+            window.AtaturkTicketsAdmin &&
+            typeof window.AtaturkTicketsAdmin.onAdminReady === "function"
+          ) {
+            window.AtaturkTicketsAdmin.onAdminReady(window.AtaturkAdmin);
           }
           if (
             canAccessEventsModule(state.adminRole) &&
@@ -1469,7 +1483,15 @@
 
           if (canAccessMembersModule(state.adminRole) && !state.pollTimer) {
             state.pollTimer = window.setInterval(function () {
-              if (activePanel === "members") refreshMembers();
+              if (activePanel === "members") {
+                refreshMembers();
+                if (
+                  window.AtaturkTicketsAdmin &&
+                  typeof window.AtaturkTicketsAdmin.refresh === "function"
+                ) {
+                  window.AtaturkTicketsAdmin.refresh();
+                }
+              }
             }, 10000);
           }
         })
