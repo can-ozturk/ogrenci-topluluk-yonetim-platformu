@@ -1,4 +1,4 @@
-# Öğrenci Topluluk Yönetim Platformu
+# Öğrenci Topluluk Yönetim Platformu 
 
 **Atatürk Topluluğu** için geliştirilen, üniversite öğrenci topluluklarının üye, etkinlik ve organizasyon süreçlerini tek bir yerden yönetmeyi amaçlayan web tabanlı yönetim platformudur.
 
