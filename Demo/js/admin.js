@@ -420,120 +420,211 @@
     });
   }
 
-  function updateMemberStatusEverywhere(cfg, Auth, session, member, nextStatus) {
-    var uidKey = encodeURIComponent(member.uid);
-    var nowIso = new Date().toISOString();
+  function ensureFreshAdminSession(cfg, Auth, FB, session) {
+    if (!session || !session.idToken) {
+      return Promise.reject(new Error("NO_SESSION"));
+    }
 
-    var rtdbRecord = {
-      username: member.username || "",
-      firstName: member.firstName || "",
-      lastName: member.lastName || "",
-      studentNumber: member.studentNumber || "",
-      department: member.department || "",
-      email: member.email || "",
-      role: "member",
-      status: nextStatus,
-      createdAt: member.createdAt || nowIso
-    };
+    var auth = FB && FB.getAuth ? FB.getAuth() : null;
+    if (auth && !FB.isFileProtocol && auth.currentUser) {
+      return auth.currentUser
+        .getIdToken(false)
+        .then(function (token) {
+          if (token) {
+            session.idToken = token;
+            session.savedAt = Date.now();
+            Auth.saveAuthSession(session);
+          }
+          return session;
+        })
+        .catch(function () {
+          return session;
+        });
+    }
 
-    var rtdbOp = Auth.rtdbRequest(
-      cfg,
-      "PUT",
-      "users/" + uidKey,
-      session.idToken,
-      rtdbRecord
-    );
-
-    var root = Auth.firestoreRoot(cfg);
-    var fsBody = {
-      writes: [
-        {
-          update: {
-            name: root + "/users/" + uidKey,
-            fields: {
-              status: { stringValue: nextStatus },
-              statusUpdatedBy: { stringValue: session.uid }
+    var ageMs = session.savedAt ? Date.now() - session.savedAt : 0;
+    if (session.refreshToken && ageMs > 45 * 60 * 1000 && cfg && cfg.apiKey) {
+      var refreshUrl =
+        "https://securetoken.googleapis.com/v1/token?key=" +
+        encodeURIComponent(cfg.apiKey);
+      return window
+        .fetch(refreshUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body:
+            "grant_type=refresh_token&refresh_token=" +
+            encodeURIComponent(session.refreshToken)
+        })
+        .then(function (res) {
+          if (!res.ok) return session;
+          return res.json().then(function (data) {
+            if (data && data.id_token) {
+              session.idToken = data.id_token;
+              if (data.refresh_token) session.refreshToken = data.refresh_token;
+              session.savedAt = Date.now();
+              Auth.saveAuthSession(session);
             }
-          },
-          updateMask: {
-            fieldPaths: ["status", "statusUpdatedBy"]
-          },
-          updateTransforms: [
-            { fieldPath: "statusUpdatedAt", setToServerValue: "REQUEST_TIME" }
-          ],
-          currentDocument: { exists: true }
-        }
-      ]
-    };
+            return session;
+          });
+        })
+        .catch(function () {
+          return session;
+        });
+    }
 
-    var fsOp = window
-      .fetch("https://firestore.googleapis.com/v1/" + root + ":commit", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: "Bearer " + session.idToken
-        },
-        body: JSON.stringify(fsBody)
-      })
-      .catch(function () {});
-
-    return Promise.all([rtdbOp, fsOp]);
+    return Promise.resolve(session);
   }
 
-  function deleteMemberEverywhere(cfg, Auth, session, member) {
-    var uidKey = encodeURIComponent(member.uid);
-    var ops = [
-      Auth.rtdbRequest(cfg, "DELETE", "users/" + uidKey, session.idToken)
-    ];
+  function updateMemberStatusEverywhere(cfg, Auth, FB, session, member, nextStatus) {
+    return ensureFreshAdminSession(cfg, Auth, FB, session).then(function (activeSession) {
+      var uidKey = encodeURIComponent(member.uid);
+      var nowIso = new Date().toISOString();
 
-    if (member.username) {
-      ops.push(
-        Auth.rtdbRequest(
-          cfg,
-          "DELETE",
-          "usernames/" + encodeURIComponent(member.username),
-          session.idToken
-        ).catch(function () {})
+      var rtdbRecord = {
+        username: member.username || "",
+        firstName: member.firstName || "",
+        lastName: member.lastName || "",
+        studentNumber: member.studentNumber || "",
+        department: member.department || "",
+        email: member.email || "",
+        role: "member",
+        status: nextStatus,
+        createdAt: member.createdAt || nowIso
+      };
+
+      var rtdbOp = Auth.rtdbRequest(
+        cfg,
+        "PUT",
+        "users/" + uidKey,
+        activeSession.idToken,
+        rtdbRecord
       );
-    }
-    if (member.studentNumber) {
-      ops.push(
-        Auth.rtdbRequest(
-          cfg,
-          "DELETE",
-          "studentNumbers/" + encodeURIComponent(member.studentNumber),
-          session.idToken
-        ).catch(function () {})
-      );
-    }
 
-    var root = Auth.firestoreRoot(cfg);
-    var fsWrites = [{ delete: root + "/users/" + uidKey }];
-    if (member.username) {
-      fsWrites.push({
-        delete: root + "/usernames/" + encodeURIComponent(member.username)
-      });
-    }
-    if (member.studentNumber) {
-      fsWrites.push({
-        delete: root + "/studentNumbers/" + encodeURIComponent(member.studentNumber)
-      });
-    }
+      var root = Auth.firestoreRoot(cfg);
+      var fsBody = {
+        writes: [
+          {
+            update: {
+              name: root + "/users/" + uidKey,
+              fields: {
+                status: { stringValue: nextStatus },
+                statusUpdatedBy: { stringValue: activeSession.uid }
+              }
+            },
+            updateMask: {
+              fieldPaths: ["status", "statusUpdatedBy"]
+            },
+            updateTransforms: [
+              { fieldPath: "statusUpdatedAt", setToServerValue: "REQUEST_TIME" }
+            ],
+            currentDocument: { exists: true }
+          }
+        ]
+      };
 
-    ops.push(
-      window
+      var fsOp = window
         .fetch("https://firestore.googleapis.com/v1/" + root + ":commit", {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            Authorization: "Bearer " + session.idToken
+            Authorization: "Bearer " + activeSession.idToken
           },
-          body: JSON.stringify({ writes: fsWrites })
+          body: JSON.stringify(fsBody)
         })
-        .catch(function () {})
-    );
+        .catch(function () {});
 
-    return Promise.all(ops);
+      return Promise.all([rtdbOp, fsOp]);
+    });
+  }
+
+  function uniqueNonEmpty(items, lower) {
+    var seen = {};
+    var out = [];
+    for (var i = 0; i < items.length; i++) {
+      var raw = String(items[i] || "").trim();
+      if (!raw) continue;
+      var val = lower ? raw.toLowerCase() : raw;
+      if (!seen[val]) {
+        seen[val] = true;
+        out.push(val);
+      }
+    }
+    return out;
+  }
+
+  function deleteMemberEverywhere(cfg, Auth, FB, session, member) {
+    return ensureFreshAdminSession(cfg, Auth, FB, session).then(function (activeSession) {
+      var uidKey = encodeURIComponent(member.uid);
+
+      return Auth.rtdbRequest(cfg, "GET", "users/" + uidKey, activeSession.idToken)
+        .catch(function () {
+          return null;
+        })
+        .then(function (liveUser) {
+          var usernames = uniqueNonEmpty(
+            [member.username, liveUser && liveUser.username],
+            true
+          );
+          var studentNumbers = uniqueNonEmpty(
+            [member.studentNumber, liveUser && liveUser.studentNumber],
+            false
+          );
+
+          var rtdbOps = [
+            Auth.rtdbRequest(cfg, "DELETE", "users/" + uidKey, activeSession.idToken)
+          ];
+
+          for (var u = 0; u < usernames.length; u++) {
+            rtdbOps.push(
+              Auth.rtdbRequest(
+                cfg,
+                "DELETE",
+                "usernames/" + encodeURIComponent(usernames[u]),
+                activeSession.idToken
+              )
+            );
+          }
+
+          for (var s = 0; s < studentNumbers.length; s++) {
+            rtdbOps.push(
+              Auth.rtdbRequest(
+                cfg,
+                "DELETE",
+                "studentNumbers/" + encodeURIComponent(studentNumbers[s]),
+                activeSession.idToken
+              )
+            );
+          }
+
+          var root = Auth.firestoreRoot(cfg);
+          var fsWrites = [{ delete: root + "/users/" + uidKey }];
+          for (var fu = 0; fu < usernames.length; fu++) {
+            fsWrites.push({
+              delete: root + "/usernames/" + encodeURIComponent(usernames[fu])
+            });
+          }
+          for (var fs = 0; fs < studentNumbers.length; fs++) {
+            fsWrites.push({
+              delete: root + "/studentNumbers/" + encodeURIComponent(studentNumbers[fs])
+            });
+          }
+
+          var fsOp = window
+            .fetch("https://firestore.googleapis.com/v1/" + root + ":commit", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: "Bearer " + activeSession.idToken
+              },
+              body: JSON.stringify({ writes: fsWrites })
+            })
+            .catch(function () {});
+
+          return Promise.all(rtdbOps).then(function () {
+            return fsOp;
+          });
+        });
+    });
   }
 
   function initAdminLoginPage() {
@@ -1055,7 +1146,7 @@
 
     function updateMemberStatus(member, nextStatus, successText) {
       setRowBusy(member.uid, true);
-      updateMemberStatusEverywhere(cfg, Auth, state.session, member, nextStatus)
+      updateMemberStatusEverywhere(cfg, Auth, FB, state.session, member, nextStatus)
         .then(function () {
           setRowBusy(member.uid, false);
           member.status = nextStatus;
@@ -1125,7 +1216,7 @@
         if (!ok) return;
         setRowBusy(member.uid, true);
 
-        deleteMemberEverywhere(cfg, Auth, state.session, member)
+        deleteMemberEverywhere(cfg, Auth, FB, state.session, member)
           .then(function () {
             delete state.busyUids[member.uid];
             delete state.byUid[member.uid];

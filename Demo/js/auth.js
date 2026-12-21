@@ -90,6 +90,34 @@
     }
   }
 
+  function cleanEmailInput(rawVal) {
+    return String(rawVal || "")
+      .replace(/[\u200B-\u200D\uFEFF]/g, "")
+      .trim();
+  }
+
+  function extractWrappedSdkAuthCode(err) {
+    if (!err || !err.message) return "";
+    var msg = String(err.message);
+    var known = [
+      "INVALID_LOGIN_CREDENTIALS",
+      "INVALID_PASSWORD",
+      "EMAIL_NOT_FOUND",
+      "USER_DISABLED",
+      "TOO_MANY_ATTEMPTS_TRY_LATER",
+      "INVALID_EMAIL",
+      "OPERATION_NOT_ALLOWED",
+      "EMAIL_EXISTS",
+      "WEAK_PASSWORD"
+    ];
+    for (var i = 0; i < known.length; i++) {
+      if (msg.indexOf(known[i]) !== -1) {
+        return mapRestErrorToAuthCode(known[i]);
+      }
+    }
+    return "";
+  }
+
   function mapRestErrorToAuthCode(msg) {
     var m = String(msg || "");
     if (m.indexOf("EMAIL_EXISTS") === 0) return "auth/email-already-in-use";
@@ -196,6 +224,9 @@
   }
 
   function assertClaimsFree(cfg, profile) {
+    if (cfg && cfg.databaseURL) {
+      return Promise.resolve();
+    }
     return Promise.all([
       firestoreDocExists(cfg, "studentNumbers", profile.studentNumber, null),
       firestoreDocExists(cfg, "usernames", profile.username, null)
@@ -313,43 +344,81 @@
     if (!cfg || !cfg.databaseURL) return Promise.resolve(false);
     var token = account.idToken;
     var uid = account.uid;
-    var snoKey = encodeURIComponent(profile.studentNumber);
-    var unameKey = encodeURIComponent(profile.username);
+    var cleanStudentNo = String(profile.studentNumber || "").trim();
+    var cleanUsername = String(profile.username || "").trim().toLowerCase();
+    var snoKey = encodeURIComponent(cleanStudentNo);
+    var unameKey = encodeURIComponent(cleanUsername);
+    var claimedUsername = false;
 
-    return Promise.all([
-      rtdbRequest(cfg, "GET", "studentNumbers/" + snoKey, token).catch(function () {
-        return null;
-      }),
-      rtdbRequest(cfg, "GET", "usernames/" + unameKey, token).catch(function () {
-        return null;
-      })
-    ])
-      .then(function (claims) {
-        if (claims[0] && claims[0].uid && claims[0].uid !== uid) {
-          throw makeCodeError("custom/student-number-taken");
-        }
-        if (claims[1] && claims[1].uid && claims[1].uid !== uid) {
-          throw makeCodeError("custom/username-taken");
-        }
+    function rollbackUsername() {
+      if (!claimedUsername) return Promise.resolve();
+      return rtdbRequest(cfg, "DELETE", "usernames/" + unameKey, token).catch(function () {});
+    }
 
+    function claimUsername() {
+      return rtdbRequest(cfg, "PUT", "usernames/" + unameKey, token, { uid: uid })
+        .then(function () {
+          claimedUsername = true;
+        })
+        .catch(function (err) {
+          return rtdbRequest(cfg, "GET", "usernames/" + unameKey, token)
+            .catch(function () {
+              return null;
+            })
+            .then(function (existing) {
+              if (existing && existing.uid && existing.uid !== uid) {
+                throw makeCodeError("custom/username-taken");
+              }
+              throw err;
+            });
+        });
+    }
+
+    function claimStudentNumber() {
+      return rtdbRequest(cfg, "PUT", "studentNumbers/" + snoKey, token, { uid: uid }).catch(
+        function (err) {
+          return rtdbRequest(cfg, "GET", "studentNumbers/" + snoKey, token)
+            .catch(function () {
+              return null;
+            })
+            .then(function (existing) {
+              return rollbackUsername().then(function () {
+                if (existing && existing.uid && existing.uid !== uid) {
+                  throw makeCodeError("custom/student-number-taken");
+                }
+                throw err;
+              });
+            });
+        }
+      );
+    }
+
+    return claimUsername()
+      .then(claimStudentNumber)
+      .then(function () {
         var nowIso = new Date().toISOString();
         var userRecord = {
-          username: profile.username,
+          username: cleanUsername,
           firstName: profile.firstName,
           lastName: profile.lastName,
-          studentNumber: profile.studentNumber,
+          studentNumber: cleanStudentNo,
           department: profile.department,
-          email: profile.email.toLowerCase(),
+          email: cleanEmailInput(profile.email).toLowerCase(),
           role: "member",
           status: STATUS_PENDING,
           createdAt: nowIso
         };
 
-        return Promise.all([
-          rtdbRequest(cfg, "PUT", "users/" + encodeURIComponent(uid), token, userRecord),
-          rtdbRequest(cfg, "PUT", "usernames/" + unameKey, token, { uid: uid }),
-          rtdbRequest(cfg, "PUT", "studentNumbers/" + snoKey, token, { uid: uid })
-        ]);
+        return rtdbRequest(cfg, "PUT", "users/" + encodeURIComponent(uid), token, userRecord).catch(
+          function (userErr) {
+            return Promise.all([
+              rollbackUsername(),
+              rtdbRequest(cfg, "DELETE", "studentNumbers/" + snoKey, token).catch(function () {})
+            ]).then(function () {
+              throw userErr;
+            });
+          }
+        );
       })
       .then(function () {
         return true;
@@ -413,10 +482,41 @@
   }
 
   function failRegistration(cfg, account, profile, err) {
-    return Promise.all([
-      firestoreDocExists(cfg, "studentNumbers", profile.studentNumber, account.idToken),
-      firestoreDocExists(cfg, "usernames", profile.username, account.idToken)
-    ]).then(function (res) {
+    var checks =
+      cfg && cfg.databaseURL
+        ? Promise.all([
+            rtdbRequest(
+              cfg,
+              "GET",
+              "studentNumbers/" + encodeURIComponent(String(profile.studentNumber || "").trim()),
+              account.idToken
+            )
+              .then(function (v) {
+                return Boolean(v && v.uid && v.uid !== account.uid);
+              })
+              .catch(function () {
+                return false;
+              }),
+            rtdbRequest(
+              cfg,
+              "GET",
+              "usernames/" +
+                encodeURIComponent(String(profile.username || "").trim().toLowerCase()),
+              account.idToken
+            )
+              .then(function (v) {
+                return Boolean(v && v.uid && v.uid !== account.uid);
+              })
+              .catch(function () {
+                return false;
+              })
+          ])
+        : Promise.all([
+            firestoreDocExists(cfg, "studentNumbers", profile.studentNumber, account.idToken),
+            firestoreDocExists(cfg, "usernames", profile.username, account.idToken)
+          ]);
+
+    return checks.then(function (res) {
       var out = err;
       if (res[0] === true) out = makeCodeError("custom/student-number-taken");
       else if (res[1] === true) out = makeCodeError("custom/username-taken");
@@ -464,16 +564,17 @@
   function signInWithFirebase(FB, email, password) {
     var cfg = FB && FB.config ? FB.config : window.firebaseConfig;
     var auth = FB && FB.getAuth ? FB.getAuth() : null;
+    var cleanEmail = cleanEmailInput(email);
 
     function viaRest() {
       return firebaseRestAuth(
         "signInWithPassword",
-        { email: email, password: password, returnSecureToken: true },
+        { email: cleanEmail, password: password, returnSecureToken: true },
         cfg.apiKey
       ).then(function (data) {
         return {
           uid: data.localId,
-          email: data.email || email,
+          email: data.email || cleanEmail,
           displayName: data.displayName || "",
           idToken: data.idToken,
           refreshToken: data.refreshToken || ""
@@ -483,12 +584,12 @@
 
     if (auth && !FB.isFileProtocol) {
       return auth
-        .signInWithEmailAndPassword(email, password)
+        .signInWithEmailAndPassword(cleanEmail, password)
         .then(function (cred) {
           return cred.user.getIdToken().then(function (token) {
             return {
               uid: cred.user.uid,
-              email: cred.user.email || email,
+              email: cred.user.email || cleanEmail,
               displayName: cred.user.displayName || "",
               idToken: token,
               refreshToken: cred.user.refreshToken || ""
@@ -496,6 +597,12 @@
           });
         })
         .catch(function (err) {
+          var wrappedCode = extractWrappedSdkAuthCode(err);
+          if (wrappedCode) {
+            var mapped = new Error(err && err.message ? err.message : wrappedCode);
+            mapped.code = wrappedCode;
+            throw mapped;
+          }
           if (isSdkEnvironmentError(err)) return viaRest();
           throw err;
         });
@@ -558,10 +665,13 @@
       if (rtdbRes && rtdbRes.found && rtdbRes.status) {
         return rtdbRes.status;
       }
+      if (rtdbRes && !rtdbRes.found) {
+        return "";
+      }
       if (fsRes && fsRes.found && fsRes.status) {
         return fsRes.status;
       }
-      if ((rtdbRes && !rtdbRes.found) || (fsRes && !fsRes.found)) {
+      if (fsRes && !fsRes.found) {
         return "";
       }
       throw makeCodeError("custom/status-read-failed");
@@ -827,7 +937,7 @@
       e.preventDefault();
       UI.hideFormAlert();
 
-      var emailVal = emailInput ? emailInput.value.trim() : "";
+      var emailVal = emailInput ? cleanEmailInput(emailInput.value) : "";
       var passwordVal = passwordInput ? passwordInput.value : "";
 
       var emailErrMsg = validateEmail(emailVal);
@@ -1142,7 +1252,7 @@
       var studentNoVal = studentNoInput ? studentNoInput.value.trim() : "";
       var departmentVal = normalizeSpaces(departmentInput ? departmentInput.value : "");
 
-      var emailVal = emailInput ? emailInput.value.trim() : "";
+      var emailVal = emailInput ? cleanEmailInput(emailInput.value) : "";
       var passwordVal = passwordInput ? passwordInput.value : "";
       var confirmVal = confirmInput ? confirmInput.value : "";
 
